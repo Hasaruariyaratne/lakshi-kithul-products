@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+dist-ssr/
+
+# Local environment / secrets (important for Supabase later!)
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.local
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*

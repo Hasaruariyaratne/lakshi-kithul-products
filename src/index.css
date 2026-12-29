@@ -1,0 +1,506 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-950: #0c1712;
+  --color-forest-900: #15241d;
+  --color-forest-800: #1f342a;
+  --color-forest-700: #2b4538;
+  --color-parchment-50: #fcf9f2;
+  --color-parchment-100: #f7f1e3;
+  --color-parchment-200: #ede2cb;
+  --color-parchment-300: #dcc9a3;
+  --color-amber-500: #c87b22;
+  --color-amber-600: #a86114;
+  --color-gold-400: #e5c171;
+  --color-gold-500: #c49642;
+  --color-bark-900: #2b1b12;
+  --color-bark-700: #4c3323;
+  --font-display: "Palatino Linotype", "Book Antiqua", Palatino, Baskerville, Didot, Georgia, serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    background-color: var(--color-forest-950);
+    color: var(--color-parchment-100);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    overflow-x: hidden;
+    background-color: var(--color-forest-950);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: rgba(229, 193, 113, 0.35);
+    color: #fcf9f2;
+  }
+}
+
+/* =========================================================
+   LIVELY, BRISK TRUE-ALPHA MIST TEXTURE FLOW (ZERO BLACK BG)
+   ========================================================= */
+
+@keyframes mist-cloud-drift-left {
+  0% {
+    transform: translate3d(28%, 1%, 0) scale(1.1);
+    opacity: 0;
+  }
+  16% {
+    opacity: var(--mist-peak, 0.68);
+  }
+  84% {
+    opacity: var(--mist-peak, 0.68);
+  }
+  100% {
+    transform: translate3d(-52%, -2.5%, 0) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes mist-cloud-drift-right {
+  0% {
+    transform: translate3d(-50%, 1.5%, 0) scale(1.14);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--mist-peak, 0.58);
+  }
+  82% {
+    opacity: var(--mist-peak, 0.58);
+  }
+  100% {
+    transform: translate3d(26%, -1.5%, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+@keyframes mist-mountain-breathe {
+  0%, 100% {
+    transform: scale(1.05) translate3d(-0.9%, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(0.9%, -0.5%, 0);
+  }
+}
+
+/* =========================================================
+   PRODUCT QUICK-VIEW ZOOM-IN & 3D FLOAT ROTATION
+   ========================================================= */
+
+@keyframes product-sharp-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes product-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(0%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0%, 0%, 0);
+  }
+}
+
+/* =========================================================
+   ROYAL GOLDEN SUNLIT CREST REVEAL (NO GLITCH)
+   ========================================================= */
+
+@keyframes crest-logo-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translate3d(0, 18px, 0) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes crest-title-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate3d(0, 16px, 0);
+    letter-spacing: 0.28em;
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+    letter-spacing: 0.17em;
+  }
+}
+
+@keyframes crest-sub-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 10px, 0);
+    letter-spacing: 0.46em;
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+    letter-spacing: 0.36em;
+  }
+}
+
+@keyframes crest-line-draw {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes sunlit-shimmer {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -80% 50%;
+  }
+}
+
+@keyframes scroll-cue-pulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheet-in-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Brisk, natural highland mist speeds */
+.mist-cloud-a {
+  animation: mist-cloud-drift-left 15s linear infinite;
+  will-change: transform, opacity;
+}
+
+.mist-cloud-b {
+  animation: mist-cloud-drift-right 19s linear -6s infinite;
+  will-change: transform, opacity;
+}
+
+.mist-cloud-c {
+  animation: mist-cloud-drift-left 23s linear -12s infinite;
+  will-change: transform, opacity;
+}
+
+.mist-cloud-d {
+  animation: mist-cloud-drift-right 16.5s linear -10s infinite;
+  will-change: transform, opacity;
+}
+
+.mist-mountain-breathe {
+  animation: mist-mountain-breathe 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.product-sharp-zoom {
+  animation: product-sharp-enter var(--zoom-duration, 0.8s) cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.product-ken-burns {
+  animation: product-ken-burns var(--drift-duration, 11s) ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-crest-logo {
+  animation: crest-logo-reveal 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-crest-title {
+  animation: crest-title-reveal 1.7s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+.animate-crest-sub {
+  animation: crest-sub-reveal 1.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.animate-crest-line {
+  animation: crest-line-draw 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.animate-crest-fade {
+  animation: crest-sub-reveal 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.58s both;
+}
+
+/* Guarantee IDENTICAL gold & white colors in Chrome, Edge, Safari & Antigravity
+   — immune to default :link blue, :visited purple, and forced-color overrides! */
+a.lakshi-nav-link,
+a.lakshi-nav-link:link,
+a.lakshi-nav-link:visited {
+  color: #f7f1e3 !important;
+  text-decoration: none !important;
+  forced-color-adjust: none;
+}
+
+a.lakshi-nav-link[data-active='true'],
+a.lakshi-nav-link[data-active='true']:link,
+a.lakshi-nav-link[data-active='true']:visited,
+a.lakshi-nav-link:hover,
+a.lakshi-nav-link:focus-visible {
+  color: #f2ca63 !important;
+  text-decoration: none !important;
+}
+
+a.lakshi-brand-link,
+a.lakshi-brand-link:link,
+a.lakshi-brand-link:visited {
+  color: #fcf9f2 !important;
+  text-decoration: none !important;
+  forced-color-adjust: none;
+}
+
+/* Restored original shimmering champagne-gold headline (safe across browsers) */
+.lakshi-hero-gold {
+  forced-color-adjust: none;
+  background-image: linear-gradient(
+    110deg,
+    #f6f0e2 0%,
+    #f6f0e2 30%,
+    #f3cf80 46%,
+    #fff8e6 52%,
+    #e5bd6c 60%,
+    #f6f0e2 76%,
+    #f6f0e2 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(8, 16, 12, 0.78));
+  animation: sunlit-shimmer 7s ease-in-out 1.2s infinite;
+}
+
+/* Neutral dark-glass buttons immune to Chrome :link blue / :visited purple overrides */
+a.lakshi-wa-btn,
+a.lakshi-wa-btn:link,
+a.lakshi-wa-btn:visited {
+  forced-color-adjust: none;
+  color: #fcf9f2 !important;
+  background-color: rgba(16, 30, 23, 0.72) !important;
+  border: 1px solid rgba(242, 204, 106, 0.38) !important;
+  text-decoration: none !important;
+  transition: all 220ms ease;
+}
+
+a.lakshi-wa-btn:hover,
+a.lakshi-wa-btn:focus-visible,
+a.lakshi-wa-btn:active {
+  color: #0b2314 !important;
+  background-color: #25d366 !important;
+  border-color: #25d366 !important;
+}
+
+a.lakshi-fb-btn,
+a.lakshi-fb-btn:link,
+a.lakshi-fb-btn:visited {
+  forced-color-adjust: none;
+  color: #fcf9f2 !important;
+  background-color: rgba(16, 30, 23, 0.72) !important;
+  border: 1px solid rgba(242, 204, 106, 0.38) !important;
+  text-decoration: none !important;
+  transition: all 220ms ease;
+}
+
+a.lakshi-fb-btn:hover,
+a.lakshi-fb-btn:focus-visible,
+a.lakshi-fb-btn:active {
+  color: #ffffff !important;
+  background-color: #1877f2 !important;
+  border-color: #1877f2 !important;
+}
+
+a.lakshi-scroll-cue,
+a.lakshi-scroll-cue:link,
+a.lakshi-scroll-cue:visited {
+  forced-color-adjust: none;
+  color: #fcf9f2 !important;
+  text-decoration: none !important;
+}
+
+a.lakshi-scroll-cue:hover {
+  color: #f2cc6a !important;
+}
+
+.text-sunlit-gold {
+  forced-color-adjust: none;
+  background-image: linear-gradient(
+    110deg,
+    #f6f0e2 0%,
+    #f6f0e2 30%,
+    #f3cf80 46%,
+    #fff8e6 52%,
+    #e5bd6c 60%,
+    #f6f0e2 76%,
+    #f6f0e2 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(8, 16, 12, 0.78));
+  animation: sunlit-shimmer 7s ease-in-out 1.2s infinite;
+}
+
+.animate-scroll-cue {
+  animation: scroll-cue-pulse 2.2s ease-in-out infinite;
+}
+
+.animate-drawer-right {
+  animation: drawer-in-right 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sheet-up {
+  animation: sheet-in-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-backdrop-fade {
+  animation: backdrop-fade 0.24s ease-out forwards;
+}
+
+.animate-badge-pop {
+  animation: badge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth scroll-reveal utility */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Honor prefers-reduced-motion WITHOUT stripping gold brand styling or hover transitions */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .mist-cloud-a,
+  .mist-cloud-b,
+  .mist-cloud-c,
+  .mist-cloud-d,
+  .mist-mountain-breathe,
+  .animate-crest-logo,
+  .animate-crest-title,
+  .animate-crest-sub,
+  .animate-crest-line,
+  .animate-crest-fade,
+  .animate-scroll-cue,
+  .product-sharp-zoom,
+  .product-ken-burns {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  /* Keep the rich shimmering champagne-gold gradient static under reduced motion */
+  .text-sunlit-gold,
+  .lakshi-hero-gold {
+    animation: none !important;
+    background-position: 50% 50% !important;
+    opacity: 1 !important;
+  }
+
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(12, 23, 18, 0.95);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(229, 193, 113, 0.38);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(229, 193, 113, 0.62);
+}
