@@ -13,8 +13,16 @@ import { ProductsSection } from './components/ProductsSection';
 import { ScrollReveal } from './components/ScrollReveal';
 import { TuningPanel } from './components/TuningPanel';
 import { CartProvider } from './context/CartContext';
+import { StoreDataProvider } from './context/StoreDataContext';
 import { TuningProvider, useTuning } from './context/TuningContext';
 import { useLenisSmoothScroll } from './hooks/useLenisSmoothScroll';
+import { AdminPage } from './pages/AdminPage';
+
+function isAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  return normalizedPath === '/admin' || window.location.hash === '#/admin';
+}
 
 const OBSERVED_SECTIONS: { id: string; nav: NavSectionId }[] = [
   { id: 'intro', nav: 'intro' },
@@ -126,11 +134,29 @@ function AppShell() {
 }
 
 export default function App() {
+  const [showAdmin, setShowAdmin] = useState<boolean>(isAdminRoute);
+
+  useEffect(() => {
+    const syncRoute = () => setShowAdmin(isAdminRoute());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
   return (
-    <TuningProvider>
-      <CartProvider>
-        <AppShell />
-      </CartProvider>
-    </TuningProvider>
+    <StoreDataProvider>
+      {showAdmin ? (
+        <AdminPage />
+      ) : (
+        <TuningProvider>
+          <CartProvider>
+            <AppShell />
+          </CartProvider>
+        </TuningProvider>
+      )}
+    </StoreDataProvider>
   );
 }

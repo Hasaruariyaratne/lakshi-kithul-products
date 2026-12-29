@@ -44,26 +44,26 @@ export function Header({ activeSection }: HeaderProps) {
           : 'linear-gradient(180deg, rgba(10, 20, 15, 0.58) 0%, rgba(10, 20, 15, 0.24) 55%, rgba(10, 20, 15, 0) 100%)',
       }}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:h-[76px] sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:h-[76px] sm:px-6">
         {/* Logo + LAKSHI KITHUL PRODUCTS */}
         <a
           href="#intro"
-          className="lakshi-brand-link group flex items-center gap-3 rounded-full no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0ca6d]"
+          className="lakshi-brand-link group flex min-w-0 items-center gap-2 rounded-full no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0ca6d] sm:gap-3"
           aria-label={`${SITE_CONFIG.brandName} — back to top`}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#f0ca6d]/80 bg-[#f7f1e3] shadow-md shadow-black/35 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#f0ca6d]/80 bg-[#f7f1e3] shadow-md shadow-black/35 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11">
             <img
               src={ASSETS.brand.logo}
               alt="Lakshi Kithul Products logo"
               className="h-full w-full object-cover"
             />
           </span>
-          <span className="flex flex-col leading-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-            <span className="font-display text-base font-semibold tracking-[0.15em] text-[#fcf9f2] sm:text-lg">
+          <span className="flex min-w-0 flex-col leading-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+            <span className="truncate font-display text-[15px] font-semibold tracking-[0.12em] text-[#fcf9f2] sm:text-lg sm:tracking-[0.15em]">
               LAKSHI
             </span>
             <span
-              className="mt-0.5 text-[9.5px] font-semibold tracking-[0.2em] uppercase sm:text-[10px]"
+              className="mt-0.5 truncate text-[8.5px] font-semibold tracking-[0.16em] uppercase sm:text-[10px] sm:tracking-[0.2em]"
               style={{ color: '#f0ca6d' }}
             >
               Kithul Products
@@ -103,7 +103,7 @@ export function Header({ activeSection }: HeaderProps) {
           type="button"
           onClick={openCart}
           aria-label={`Open shopping cart with ${totalItems} item${totalItems === 1 ? '' : 's'}`}
-          className="relative inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#f0ca6d]/60 bg-[#0c1712]/65 px-3.5 py-2 text-sm font-medium text-[#fcf9f2] backdrop-blur-md transition-colors hover:border-[#f0ca6d] hover:bg-[#f0ca6d]/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0ca6d]"
+          className="relative inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#f0ca6d]/60 bg-[#0c1712]/65 px-2.5 py-2 text-sm font-medium text-[#fcf9f2] backdrop-blur-md transition-colors hover:border-[#f0ca6d] hover:bg-[#f0ca6d]/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0ca6d] sm:gap-2 sm:px-3.5"
         >
           <ShoppingBag className="h-4 w-4 text-[#f0ca6d]" aria-hidden="true" />
           <span className="hidden sm:inline">Cart</span>

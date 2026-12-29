@@ -1,13 +1,18 @@
 import { MessageCircle } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/site';
+import { useStoreData } from '../context/StoreDataContext';
 
 export function Footer() {
-  const helloUrl = buildWhatsAppUrl('Hello Lakshi Kithul Products! I would like to inquire about your products.');
+  const { settings } = useStoreData();
+  const helloUrl = buildWhatsAppUrl(
+    'Hello Lakshi Kithul Products! I would like to inquire about your products.',
+    settings.whatsappNumber,
+  );
 
   return (
-    <footer className="relative border-t border-parchment-200/10 bg-forest-950/55 px-4 pb-24 pt-10 backdrop-blur-md sm:px-6 md:pb-12">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-center md:justify-between">
+    <footer className="relative border-t border-parchment-200/10 bg-forest-950/55 px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] pt-10 backdrop-blur-md sm:px-6 md:pb-12">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-8">
         <div className="flex items-center gap-3.5">
           <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-gold-400/45 bg-parchment-100">
             <img
@@ -16,15 +21,15 @@ export function Footer() {
               className="h-full w-full object-cover"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-display text-base font-semibold tracking-[0.12em] text-parchment-50">
               {SITE_CONFIG.brandName}
             </p>
-            <p className="mt-0.5 text-xs text-parchment-100/65">{SITE_CONFIG.address}</p>
+            <p className="mt-0.5 text-xs text-parchment-100/65">{settings.address}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-parchment-100/75">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-parchment-100/75 sm:gap-x-6">
           <a href="#intro" className="transition-colors hover:text-gold-400">
             Intro
           </a>
@@ -44,10 +49,10 @@ export function Footer() {
             href={helloUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/35 bg-forest-900/60 px-3.5 py-1.5 font-medium text-gold-400 transition-colors hover:border-gold-400 hover:bg-gold-400 hover:text-bark-900"
+            className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full border border-gold-400/35 bg-forest-900/60 px-4 py-2 font-medium text-gold-400 transition-colors hover:border-gold-400 hover:bg-gold-400 hover:text-bark-900 sm:min-h-0 sm:w-auto sm:px-3.5 sm:py-1.5"
           >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{SITE_CONFIG.whatsappDisplay}</span>
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{settings.whatsappDisplay}</span>
           </a>
         </div>
       </div>

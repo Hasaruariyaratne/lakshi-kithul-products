@@ -165,15 +165,25 @@ export function ProductQuickView({ product, onClose, onAddAndOpenCart }: Product
           </div>
 
           <div className="mt-6 pt-2">
-            <button
-              type="button"
-              onClick={() => onAddAndOpenCart(product)}
-              style={{ forcedColorAdjust: 'none' }}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-gradient-to-r from-[#e5b955] to-[#f5d57d] px-5 py-3 text-sm font-semibold text-[#1e120a] shadow-lg shadow-black/35 transition-all hover:brightness-105"
-            >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span>Add &amp; Open Cart</span>
-            </button>
+            {product.inStock ? (
+              <button
+                type="button"
+                onClick={() => onAddAndOpenCart(product)}
+                style={{ forcedColorAdjust: 'none' }}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-gradient-to-r from-[#e5b955] to-[#f5d57d] px-5 py-3 text-sm font-semibold text-[#1e120a] shadow-lg shadow-black/35 transition-all hover:brightness-105"
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span>Add &amp; Open Cart</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-parchment-200/20 bg-forest-900/55 px-5 py-3 text-sm font-semibold text-parchment-100/45"
+              >
+                <span>Currently Out of Stock</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

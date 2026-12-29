@@ -22,19 +22,19 @@ export function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-parchment-200/15 bg-forest-950/90 backdrop-blur-lg md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-1">
+      <div className="mx-auto grid min-h-[60px] w-full max-w-md grid-cols-5 items-center gap-0.5 px-1.5 py-1">
         {QUICK_LINKS.map(({ id, label, icon: Icon }) => {
           const isActive = activeSection === id;
           return (
             <a
               key={id}
               href={`#${id}`}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+              className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10.5px] font-medium leading-none transition-colors ${
                 isActive ? 'text-gold-400' : 'text-parchment-100/70 active:text-parchment-50'
               }`}
             >
-              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-              <span>{label}</span>
+              <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              <span className="truncate whitespace-nowrap">{label}</span>
             </a>
           );
         })}
@@ -43,11 +43,11 @@ export function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
           type="button"
           onClick={openCart}
           aria-label={`Open cart (${totalItems} item${totalItems === 1 ? '' : 's'})`}
-          className="relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium text-parchment-50 transition-colors active:text-gold-400"
+          className="relative flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10.5px] font-medium leading-none text-parchment-50 transition-colors active:text-gold-400"
         >
           <span className="relative inline-flex">
             <ShoppingBag
-              className={`h-[18px] w-[18px] ${totalItems > 0 ? 'text-gold-400' : 'text-parchment-100/80'}`}
+              className={`h-[18px] w-[18px] shrink-0 ${totalItems > 0 ? 'text-gold-400' : 'text-parchment-100/80'}`}
               aria-hidden="true"
             />
             {totalItems > 0 && (
@@ -59,7 +59,7 @@ export function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
               </span>
             )}
           </span>
-          <span>Cart</span>
+          <span className="truncate whitespace-nowrap">Cart</span>
         </button>
       </div>
     </nav>

@@ -24,7 +24,8 @@ export function useSectionScrollProgress() {
       if (!el) return;
 
       const rect = el.getBoundingClientRect();
-      const scrollable = el.offsetHeight - window.innerHeight;
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
+      const scrollable = el.offsetHeight - viewportHeight;
       if (scrollable <= 0) {
         setProgress(0);
         return;
@@ -32,7 +33,9 @@ export function useSectionScrollProgress() {
 
       const raw = -rect.top / scrollable;
       const clamped = Math.min(1, Math.max(0, raw));
-      setProgress(clamped);
+      setProgress((prev) =>
+        clamped === 0 || clamped === 1 || Math.abs(prev - clamped) > 0.0005 ? clamped : prev,
+      );
     };
 
     const onScroll = () => {
@@ -43,12 +46,16 @@ export function useSectionScrollProgress() {
 
     calculate();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchmove', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    window.visualViewport?.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchmove', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.visualViewport?.removeEventListener('resize', onScroll);
     };
   }, [prefersReducedMotion]);
 

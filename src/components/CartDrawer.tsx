@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { buildWhatsAppUrl, formatLkr, SITE_CONFIG } from '../config/site';
 import { useCart } from '../context/CartContext';
+import { useStoreData } from '../context/StoreDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ProductVisual } from './ProductVisual';
 import { VolumetricMist } from './VolumetricMist';
@@ -26,6 +27,7 @@ export function CartDrawer() {
     removeItem,
     clearCart,
   } = useCart();
+  const { settings } = useStoreData();
 
   const [customerName, setCustomerName] = useState('');
   const [deliveryCity, setDeliveryCity] = useState('');
@@ -88,7 +90,10 @@ export function CartDrawer() {
     return lines.join('\n');
   }, [items, subtotalLkr, customerName, deliveryCity, orderNote]);
 
-  const whatsappUrl = useMemo(() => buildWhatsAppUrl(whatsappMessage), [whatsappMessage]);
+  const whatsappUrl = useMemo(
+    () => buildWhatsAppUrl(whatsappMessage, settings.whatsappNumber),
+    [whatsappMessage, settings.whatsappNumber],
+  );
 
   const handleCopyMessage = async () => {
     try {
@@ -300,7 +305,7 @@ export function CartDrawer() {
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-parchment-100/52">
-                Delivery fee confirmed directly on WhatsApp ({SITE_CONFIG.whatsappDisplay}).
+                {settings.deliveryNote}
               </p>
 
               <div className="mt-4 flex gap-2">

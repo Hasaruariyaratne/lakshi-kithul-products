@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Eye, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { formatLkr } from '../config/site';
 import { useCart } from '../context/CartContext';
-import { PRODUCT_CATEGORIES, PRODUCTS } from '../data/products';
+import { useStoreData } from '../context/StoreDataContext';
+import { PRODUCT_CATEGORIES } from '../data/products';
 import type { Product, ProductCategory } from '../types';
 import { ProductQuickView } from './ProductQuickView';
 import { ProductVisual } from './ProductVisual';
@@ -13,11 +14,12 @@ export function ProductsSection() {
   const [selectedCategory, setSelectedCategory] = useState<FilterId>('all');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const { addItem, updateQuantity, getItemQuantity, openCart } = useCart();
+  const { products, isLive } = useStoreData();
 
   const filteredProducts =
     selectedCategory === 'all'
-      ? PRODUCTS
-      : PRODUCTS.filter((product) => product.category === selectedCategory);
+      ? products
+      : products.filter((product) => product.category === selectedCategory);
 
   return (
     <section
@@ -81,11 +83,15 @@ export function ProductsSection() {
                 <div className="relative">
                   <ProductVisual product={product} className="aspect-[3/4] w-full" />
 
-                  {product.badge && (
+                  {!product.inStock ? (
+                    <span className="absolute left-3 top-3 z-30 rounded-full border border-amber-300/45 bg-bark-900/90 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-amber-200 uppercase backdrop-blur-sm">
+                      Out of Stock
+                    </span>
+                  ) : product.badge ? (
                     <span className="absolute left-3 top-3 z-30 rounded-full border border-gold-400/45 bg-forest-950/82 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-gold-400 uppercase backdrop-blur-sm">
                       {product.badge}
                     </span>
-                  )}
+                  ) : null}
 
                   <button
                     type="button"
@@ -129,7 +135,15 @@ export function ProductsSection() {
                     </div>
 
                     <div className="mt-3">
-                      {qtyInCart > 0 ? (
+                      {!product.inStock ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-parchment-200/18 bg-forest-900/45 px-4 py-2.5 text-sm font-semibold text-parchment-100/45"
+                        >
+                          <span>Out of Stock</span>
+                        </button>
+                      ) : qtyInCart > 0 ? (
                         <div className="flex items-center gap-2">
                           <div className="flex flex-1 items-center justify-between rounded-full border border-gold-400/50 bg-forest-900/80 px-1.5 py-1">
                             <button
@@ -178,13 +192,11 @@ export function ProductsSection() {
           })}
         </div>
 
-        {/* Helpful Editable Pricing Note */}
+        {/* Catalog Source Note */}
         <p className="mt-6 text-center text-xs text-parchment-100/55">
-          Prices shown are editable placeholders configured in{' '}
-          <code className="rounded bg-forest-900/70 px-1.5 py-0.5 text-gold-400/90">
-            src/data/products.ts
-          </code>
-          .
+          {isLive
+            ? 'Live pricing and availability updated directly from Lakshi Kithul Products.'
+            : 'All prices in LKR. Availability and delivery fees are confirmed on WhatsApp.'}
         </p>
       </div>
 

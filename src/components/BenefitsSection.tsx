@@ -35,20 +35,20 @@ export function BenefitsSection() {
   return (
     <section
       id="benefits"
-      className="relative scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28"
+      className="relative scroll-mt-20 px-4 py-16 sm:px-6 sm:py-28"
     >
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* Heading & Intro */}
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-3 text-[11px] font-semibold tracking-[0.28em] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-            <span className="h-px w-8 bg-[#f0ca6d]/80" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.24em] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:gap-3 sm:text-[11px] sm:tracking-[0.28em]">
+            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
             <span style={{ forcedColorAdjust: 'none', color: '#f0ca6d' }}>
               Pure Nutritional Goodness
             </span>
-            <span className="h-px w-8 bg-[#f0ca6d]/80" aria-hidden="true" />
+            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
           </div>
 
-          <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-parchment-50 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-4xl lg:text-[2.75rem]">
+          <h2 className="mt-3 font-display text-[1.75rem] font-semibold leading-tight text-parchment-50 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-4xl lg:text-[2.75rem]">
             Health &amp; Nutritional Benefits of Pure Kithul Treacle
           </h2>
 
@@ -68,7 +68,7 @@ export function BenefitsSection() {
         </div>
 
         {/* 4 Interactive Key Benefits Cards */}
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:gap-6">
+        <div className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-5 lg:gap-6">
           {BENEFITS.map(({ icon: Icon, title, body }) => {
             const isSelected = selectedTitle === title;
             return (
@@ -82,27 +82,27 @@ export function BenefitsSection() {
                   borderColor: isSelected ? '#f0ca6d' : undefined,
                   backgroundColor: isSelected ? 'rgba(30, 44, 34, 0.88)' : undefined,
                 }}
-                className="group cursor-pointer rounded-2xl border border-parchment-200/18 bg-forest-950/68 p-6 text-left shadow-2xl shadow-black/35 backdrop-blur-md transition-all duration-300 hover:border-[#f0ca6d] hover:bg-forest-900/80 focus-visible:border-[#f0ca6d] focus-visible:outline-none sm:p-7"
+                className="group min-w-0 cursor-pointer rounded-2xl border border-parchment-200/18 bg-forest-950/68 p-5 text-left shadow-2xl shadow-black/35 backdrop-blur-md transition-all duration-300 hover:border-[#f0ca6d] hover:bg-forest-900/80 focus-visible:border-[#f0ca6d] focus-visible:outline-none sm:p-7"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3.5 sm:gap-4">
                   <span
                     style={{
                       backgroundColor: isSelected ? '#f0ca6d' : undefined,
                       borderColor: isSelected ? '#f0ca6d' : undefined,
                       color: isSelected ? '#23160c' : '#f0ca6d',
                     }}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#f0ca6d]/45 bg-[#f0ca6d]/12 transition-colors group-hover:border-[#f0ca6d] group-hover:bg-[#f0ca6d] group-hover:!text-[#23160c]"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#f0ca6d]/45 bg-[#f0ca6d]/12 transition-colors group-hover:border-[#f0ca6d] group-hover:bg-[#f0ca6d] group-hover:!text-[#23160c] sm:h-11 sm:w-11"
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h3
                       style={{ color: isSelected ? '#f0ca6d' : undefined }}
-                      className="font-display text-xl font-semibold text-parchment-50 transition-colors group-hover:text-[#f0ca6d]"
+                      className="font-display text-lg font-semibold leading-snug text-parchment-50 transition-colors group-hover:text-[#f0ca6d] sm:text-xl"
                     >
                       {title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-parchment-100/82">{body}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-parchment-100/82 sm:mt-2.5">{body}</p>
                   </div>
                 </div>
               </button>

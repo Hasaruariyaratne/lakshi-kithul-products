@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ASSETS } from '../config/assets';
 import { useTuning } from '../context/TuningContext';
 
@@ -36,6 +36,9 @@ export function VolumetricMist({
 }: VolumetricMistProps) {
   const { values } = useTuning();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
   const liveSpeed = speedOverride ?? values.mistSpeed;
   const liveDensity = densityOverride ?? values.mistDensity;
   const speedRef = useRef(liveSpeed);
@@ -44,6 +47,16 @@ export function VolumetricMist({
 
   speedRef.current = liveSpeed;
   densityRef.current = liveDensity;
+
+  useEffect(() => {
+    const onCheckViewport = () => {
+      const narrow = window.innerWidth < 768;
+      setIsMobile((prev) => (prev === narrow ? prev : narrow));
+    };
+    onCheckViewport();
+    window.addEventListener('resize', onCheckViewport, { passive: true });
+    return () => window.removeEventListener('resize', onCheckViewport);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -57,7 +70,7 @@ export function VolumetricMist({
 
     const resize = () => {
       const parent = canvas.parentElement;
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const dpr = isMobile ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
       const cssW = parent?.clientWidth || window.innerWidth;
       const cssH = parent?.clientHeight || window.innerHeight;
       width = cssW;
@@ -69,7 +82,8 @@ export function VolumetricMist({
 
     resize();
 
-    const count = isHero ? 20 : 14;
+    const count = isHero ? (isMobile ? 10 : 20) : isMobile ? 7 : 14;
+    const alphaBoost = isMobile ? 1.35 : 1;
     const puffs: CloudPuff[] = Array.from({ length: count }, (_, idx) => {
       const band = idx % 3;
       const yBase = isHero
@@ -83,10 +97,10 @@ export function VolumetricMist({
       return {
         x: Math.random() * width,
         y: yBase * height,
-        rx: (isHero ? 240 : 270) + Math.random() * 310,
-        ry: (isHero ? 92 : 108) + Math.random() * 115,
+        rx: (isHero ? (isMobile ? 210 : 240) : isMobile ? 230 : 270) + Math.random() * (isMobile ? 190 : 310),
+        ry: (isHero ? (isMobile ? 84 : 92) : isMobile ? 96 : 108) + Math.random() * (isMobile ? 80 : 115),
         vx: dir * ((isHero ? 0.82 : 0.48) + Math.random() * (isHero ? 0.92 : 0.56)),
-        alpha: (isHero ? 0.11 : 0.065) + Math.random() * (isHero ? 0.11 : 0.055),
+        alpha: ((isHero ? 0.11 : 0.065) + Math.random() * (isHero ? 0.11 : 0.055)) * alphaBoost,
         warm: Math.random() > 0.62,
         phase: Math.random() * Math.PI * 2,
         freq: 0.7 + Math.random() * 0.9,
@@ -158,27 +172,38 @@ export function VolumetricMist({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
     };
-  }, [isHero, reducedMotion]);
+  }, [isHero, isMobile, reducedMotion]);
 
   const d = liveDensity;
   const s = Math.max(0.25, liveSpeed);
 
+  const edgeFeatherMask: CSSProperties = {
+    maskImage:
+      'linear-gradient(90deg, transparent 0%, rgba(0,0,0,1) 16%, rgba(0,0,0,1) 84%, transparent 100%)',
+    WebkitMaskImage:
+      'linear-gradient(90deg, transparent 0%, rgba(0,0,0,1) 16%, rgba(0,0,0,1) 84%, transparent 100%)',
+  };
+
   const styleA = {
-    '--mist-peak': Math.min(1, (isHero ? 0.66 : 0.34) * d),
+    ...edgeFeatherMask,
+    '--mist-peak': Math.min(1, (isHero ? (isMobile ? 0.74 : 0.66) : isMobile ? 0.42 : 0.34) * d),
     animationDuration: `${(15 / s).toFixed(2)}s`,
   } as CSSProperties;
 
   const styleB = {
-    '--mist-peak': Math.min(1, (isHero ? 0.58 : 0.28) * d),
+    ...edgeFeatherMask,
+    '--mist-peak': Math.min(1, (isHero ? (isMobile ? 0.64 : 0.58) : isMobile ? 0.35 : 0.28) * d),
     animationDuration: `${(19 / s).toFixed(2)}s`,
   } as CSSProperties;
 
   const styleC = {
+    ...edgeFeatherMask,
     '--mist-peak': Math.min(1, (isHero ? 0.52 : 0.24) * d),
     animationDuration: `${(23 / s).toFixed(2)}s`,
   } as CSSProperties;
 
   const styleD = {
+    ...edgeFeatherMask,
     '--mist-peak': Math.min(1, 0.44 * d),
     animationDuration: `${(16.5 / s).toFixed(2)}s`,
   } as CSSProperties;
@@ -203,7 +228,13 @@ export function VolumetricMist({
           src={ASSETS.mist.transparent}
           alt=""
           style={styleA}
-          className={`absolute left-0 ${isHero ? 'bottom-[-12%] h-[112vh]' : 'bottom-[-10%] h-[108vh]'} w-[145vw] max-w-none object-cover object-bottom blur-[3px] ${
+          className={`absolute left-[-45%] ${
+            isMobile
+              ? isHero
+                ? 'bottom-[-8%] h-[100vh] w-[190%]'
+                : 'bottom-[-8%] h-[96vh] w-[190%]'
+              : `${isHero ? 'bottom-[-12%] h-[112vh]' : 'bottom-[-10%] h-[108vh]'} w-[190%] blur-[3px]`
+          } max-w-none object-cover object-bottom ${
             reducedMotion ? 'opacity-28' : 'mist-cloud-a'
           }`}
         />
@@ -211,24 +242,32 @@ export function VolumetricMist({
           src={ASSETS.mist.transparent}
           alt=""
           style={styleB}
-          className={`absolute left-0 ${isHero ? 'bottom-[-14%] h-[114vh]' : 'bottom-[-8%] h-[110vh]'} w-[142vw] max-w-none -scale-x-100 object-cover object-bottom blur-[3px] ${
+          className={`absolute left-[-45%] ${
+            isMobile
+              ? isHero
+                ? 'bottom-[-10%] h-[102vh] w-[190%]'
+                : 'bottom-[-6%] h-[98vh] w-[190%]'
+              : `${isHero ? 'bottom-[-14%] h-[114vh]' : 'bottom-[-8%] h-[110vh]'} w-[190%] blur-[3px]`
+          } max-w-none -scale-x-100 object-cover object-bottom ${
             reducedMotion ? 'opacity-22' : 'mist-cloud-b'
           }`}
         />
-        <img
-          src={ASSETS.mist.transparent}
-          alt=""
-          style={styleC}
-          className={`absolute left-0 ${isHero ? 'bottom-[-16%] h-[116vh]' : 'bottom-[-12%] h-[112vh]'} w-[150vw] max-w-none object-cover object-bottom blur-[4px] ${
-            reducedMotion ? 'opacity-18' : 'mist-cloud-c'
-          }`}
-        />
-        {isHero && (
+        {!isMobile && (
+          <img
+            src={ASSETS.mist.transparent}
+            alt=""
+            style={styleC}
+            className={`absolute left-[-45%] ${isHero ? 'bottom-[-16%] h-[116vh]' : 'bottom-[-12%] h-[112vh]'} w-[190%] max-w-none object-cover object-bottom blur-[4px] ${
+              reducedMotion ? 'opacity-18' : 'mist-cloud-c'
+            }`}
+          />
+        )}
+        {!isMobile && isHero && (
           <img
             src={ASSETS.mist.transparent}
             alt=""
             style={styleD}
-            className={`absolute bottom-[-18%] left-0 h-[118vh] w-[148vw] max-w-none -scale-x-100 object-cover object-bottom blur-[4px] ${
+            className={`absolute bottom-[-18%] left-[-45%] h-[118vh] w-[190%] max-w-none -scale-x-100 object-cover object-bottom blur-[4px] ${
               reducedMotion ? 'opacity-15' : 'mist-cloud-d'
             }`}
           />

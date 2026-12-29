@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowDown, Award, Droplets, Leaf, ShieldCheck } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { useTuning } from '../context/TuningContext';
@@ -96,17 +97,29 @@ const WHY_LAKSHI = [
 export function HeritageJourneySection() {
   const { containerRef, progress, prefersReducedMotion } = useSectionScrollProgress();
   const { values } = useTuning();
+  const navRef = useRef<HTMLElement | null>(null);
+  const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const total = JOURNEY_STEPS.length;
   const activeIndex = prefersReducedMotion
     ? 0
     : Math.min(total - 1, Math.floor(progress * total));
 
+  // Keep the active pill smoothly centered inside the horizontal mobile nav strip
+  useEffect(() => {
+    const nav = navRef.current;
+    const pill = pillRefs.current[activeIndex];
+    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
+    const targetLeft = pill.offsetLeft - nav.clientWidth / 2 + pill.clientWidth / 2;
+    nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeIndex]);
+
   const jumpToStep = (index: number) => {
     const el = containerRef.current;
     if (!el) return;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
     const rectTop = el.getBoundingClientRect().top + window.scrollY;
-    const scrollable = el.offsetHeight - window.innerHeight;
+    const scrollable = el.offsetHeight - viewportHeight;
     const targetFraction = (index + 0.42) / total;
     const top = rectTop + scrollable * targetFraction;
     window.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
@@ -176,9 +189,9 @@ export function HeritageJourneySection() {
       />
 
       {/* Pinned Alternating Scroll Track */}
-      <div ref={containerRef} className="relative h-[460vh] w-full">
+      <div ref={containerRef} className="relative h-[360vh] w-full md:h-[460vh]">
         <div
-          className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden px-4 pt-20 pb-20 sm:px-6 md:pt-24 md:pb-10"
+          className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden px-4 pt-16 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-20 md:pt-24 md:pb-10"
           style={{
             background:
               'linear-gradient(180deg, rgba(12, 23, 18, 0.96) 0%, rgba(12, 23, 18, 0.72) 18%, rgba(12, 23, 18, 0.68) 76%, rgba(12, 23, 18, 0.3) 92%, rgba(12, 23, 18, 0) 100%)',
@@ -223,19 +236,20 @@ export function HeritageJourneySection() {
           </div>
 
           {/* === TOP: Title & Horizontal Step Bar positioned right at the top === */}
-          <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center gap-3 text-center">
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-              <span className="h-px w-8 bg-gradient-to-l from-gold-400/80 to-transparent" aria-hidden="true" />
-              <p className="text-[11px] font-semibold tracking-[0.28em] text-gold-400 uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+          <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center gap-2 text-center sm:gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:gap-x-4">
+              <span className="h-px w-6 bg-gradient-to-l from-gold-400/80 to-transparent sm:w-8" aria-hidden="true" />
+              <p className="text-[10px] font-semibold tracking-[0.24em] text-gold-400 uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-[11px] sm:tracking-[0.28em]">
                 Kothmale Heritage Journey
               </p>
-              <span className="h-px w-8 bg-gradient-to-r from-gold-400/80 to-transparent" aria-hidden="true" />
+              <span className="h-px w-6 bg-gradient-to-r from-gold-400/80 to-transparent sm:w-8" aria-hidden="true" />
             </div>
 
-            {/* Clean Top Step Navigation Strip */}
+            {/* Clean Top Step Navigation Strip — single scrollable row on mobile */}
             <nav
+              ref={navRef}
               aria-label="Heritage journey steps"
-              className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2"
+              className="flex w-full max-w-full flex-nowrap items-center justify-start gap-1.5 overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:gap-2 sm:overflow-visible sm:px-0 sm:py-0"
             >
               {JOURNEY_STEPS.map((step, idx) => {
                 const isActive = idx === activeIndex;
@@ -243,9 +257,12 @@ export function HeritageJourneySection() {
                 return (
                   <button
                     key={step.number}
+                    ref={(el) => {
+                      pillRefs.current[idx] = el;
+                    }}
                     type="button"
                     onClick={() => jumpToStep(idx)}
-                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-medium tracking-wide backdrop-blur-md transition-all sm:px-3.5 sm:py-1.5 sm:text-[11px] ${
+                    className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-medium tracking-wide backdrop-blur-md transition-all sm:px-3.5 ${
                       isActive
                         ? 'border-gold-400 bg-gold-400 text-bark-900 shadow-lg shadow-black/40'
                         : isPast
@@ -254,7 +271,7 @@ export function HeritageJourneySection() {
                     }`}
                   >
                     <span className="mr-1 font-mono opacity-80">{step.number}</span>
-                    <span className="hidden sm:inline">{step.label}</span>
+                    <span>{step.label}</span>
                   </button>
                 );
               })}
@@ -262,7 +279,7 @@ export function HeritageJourneySection() {
           </div>
 
           {/* === CENTER STAGE: Alternating Left / Right Slides (NO mist on top of photos!) === */}
-          <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-1 items-center justify-center py-4">
+          <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-1 items-center justify-center py-2 sm:py-4">
             {JOURNEY_STEPS.map((step, idx) => {
               const isActive = idx === activeIndex;
               const photoOnRight = idx % 2 === 1;
@@ -273,7 +290,7 @@ export function HeritageJourneySection() {
                 <article
                   key={step.number}
                   aria-hidden={!isActive}
-                  className={`absolute inset-x-0 grid items-center gap-6 transition-all duration-700 ease-out md:grid-cols-12 md:gap-12 lg:gap-16 ${
+                  className={`absolute inset-x-0 grid items-center gap-4 transition-all duration-700 ease-out sm:gap-6 md:grid-cols-12 md:gap-12 lg:gap-16 ${
                     isActive
                       ? 'pointer-events-auto opacity-100'
                       : 'pointer-events-none opacity-0'
@@ -288,7 +305,7 @@ export function HeritageJourneySection() {
                     }`}
                   >
                     <div
-                      className={`relative h-[36svh] w-full max-w-lg overflow-hidden rounded-2xl shadow-[0_28px_70px_rgba(0,0,0,0.68)] ring-1 ring-gold-400/30 transition-transform duration-700 ease-out sm:h-[44svh] md:h-[58svh] md:max-h-[520px] ${
+                      className={`relative h-[34svh] w-full max-w-lg overflow-hidden rounded-2xl shadow-[0_28px_70px_rgba(0,0,0,0.68)] ring-1 ring-gold-400/30 transition-transform duration-700 ease-out sm:h-[44svh] md:h-[58svh] md:max-h-[520px] ${
                         isActive
                           ? 'translate-x-0 scale-100'
                           : photoOnRight
@@ -320,30 +337,30 @@ export function HeritageJourneySection() {
                   >
                     <div className="max-w-lg">
                       <span
-                        className={`inline-flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.26em] text-gold-400 uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] ${
+                        className={`inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.22em] text-gold-400 uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:gap-2.5 sm:text-[11px] sm:tracking-[0.26em] ${
                           photoOnRight ? 'md:flex-row-reverse' : ''
                         }`}
                       >
-                        <span className="h-px w-7 bg-gold-400/80" aria-hidden="true" />
+                        <span className="h-px w-6 bg-gold-400/80 sm:w-7" aria-hidden="true" />
                         <span>
                           {step.number} • {step.eyebrow}
                         </span>
                       </span>
 
-                      <h2 className="mt-3 font-display text-3xl font-semibold leading-[1.12] text-parchment-50 drop-shadow-[0_6px_26px_rgba(0,0,0,0.92)] sm:text-4xl lg:text-[2.9rem]">
+                      <h2 className="mt-2 font-display text-2xl font-semibold leading-[1.14] text-parchment-50 drop-shadow-[0_6px_26px_rgba(0,0,0,0.92)] sm:mt-3 sm:text-4xl lg:text-[2.9rem]">
                         {step.heading}
                       </h2>
 
-                      <p className="mt-4 text-sm leading-relaxed text-parchment-50/92 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)] sm:text-base lg:text-[1.05rem]">
+                      <p className="mt-2.5 text-[13px] leading-relaxed text-parchment-50/92 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)] sm:mt-4 sm:text-base lg:text-[1.05rem]">
                         {step.body}
                       </p>
 
                       {idx === total - 1 && (
-                        <div className={`mt-6 flex ${photoOnRight ? 'md:justify-end' : ''}`}>
+                        <div className={`mt-4 flex sm:mt-6 ${photoOnRight ? 'md:justify-end' : ''}`}>
                           <a
                             href="#products"
                             style={{ forcedColorAdjust: 'none' }}
-                            className="inline-flex items-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-forest-950/70 px-6 py-2.5 text-sm font-semibold text-[#f5d57d] no-underline shadow-xl shadow-black/45 backdrop-blur-md transition-all hover:border-[#f0ca6d] hover:bg-gradient-to-r hover:from-[#e5b955] hover:to-[#f5d57d] hover:!text-[#1e120a]"
+                            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-forest-950/70 px-5 py-2 text-xs font-semibold text-[#f5d57d] no-underline shadow-xl shadow-black/45 backdrop-blur-md transition-all hover:border-[#f0ca6d] hover:bg-gradient-to-r hover:from-[#e5b955] hover:to-[#f5d57d] hover:!text-[#1e120a] sm:px-6 sm:py-2.5 sm:text-sm"
                           >
                             <span>Explore Our Products</span>
                             <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -358,7 +375,7 @@ export function HeritageJourneySection() {
           </div>
 
           {/* Subtle bottom progress indicator hairline */}
-          <div className="relative z-20 mx-auto w-full max-w-xs">
+          <div className="relative z-20 mx-auto w-full max-w-xs pt-1">
             <div className="h-0.5 w-full overflow-hidden rounded-full bg-parchment-100/20">
               <div
                 className="h-full rounded-full bg-gold-400 transition-all duration-300"
@@ -370,15 +387,15 @@ export function HeritageJourneySection() {
       </div>
 
       {/* Why Choose Lakshi Quality Strip — completely transparent over MistBackground (zero seam line!) */}
-      <div className="relative px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+      <div className="relative px-4 py-10 sm:px-6 sm:py-16">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6">
           {WHY_LAKSHI.map(({ icon: Icon, label }) => (
             <div
               key={label}
-              className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#e8c266]/32 bg-forest-950/62 px-4 py-3.5 text-center shadow-lg shadow-black/30 backdrop-blur-md transition-colors hover:border-[#e8c266]/75"
+              className="flex min-w-0 items-center justify-center gap-2 rounded-2xl border border-[#e8c266]/32 bg-forest-950/62 px-3 py-3 text-center shadow-lg shadow-black/30 backdrop-blur-md transition-colors hover:border-[#e8c266]/75 sm:gap-2.5 sm:px-4 sm:py-3.5"
             >
               <Icon className="h-4 w-4 shrink-0 text-[#e8c266]" aria-hidden="true" />
-              <span className="text-xs font-medium tracking-wide text-parchment-50 sm:text-sm">
+              <span className="text-[11px] font-medium leading-tight tracking-wide text-parchment-50 sm:text-sm">
                 {label}
               </span>
             </div>
