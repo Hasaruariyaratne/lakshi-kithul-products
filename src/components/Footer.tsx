@@ -57,9 +57,17 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-1 border-t border-parchment-200/10 pt-5 text-[11px] text-parchment-100/50 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-2 border-t border-parchment-200/10 pt-5 text-[11px] text-parchment-100/50 sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} {SITE_CONFIG.brandName}. {SITE_CONFIG.origin}.</p>
-        <p>100% Pure Kithul Palm Sap • No Added Sugar or Preservatives</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p>100% Pure Kithul Palm Sap • No Added Sugar or Preservatives</p>
+          <a
+            href="/admin"
+            className="text-parchment-100/35 underline decoration-parchment-100/20 underline-offset-4 transition-colors hover:text-gold-400"
+          >
+            Admin
+          </a>
+        </div>
       </div>
     </footer>
   );

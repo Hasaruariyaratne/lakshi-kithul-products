@@ -23,6 +23,7 @@
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
+    overflow-x: clip;
     background-color: var(--color-forest-950);
     color: var(--color-parchment-100);
     font-family: var(--font-sans);
@@ -33,7 +34,7 @@
   body {
     margin: 0;
     min-height: 100svh;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--color-forest-950);
   }
 
@@ -447,43 +448,10 @@ a.lakshi-scroll-cue:hover {
   transform: translate3d(0, 0, 0);
 }
 
-/* Honor prefers-reduced-motion WITHOUT stripping gold brand styling or hover transitions */
+/* Preserve full scroll-driven & mist animations across desktop & mobile (including iOS) */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .mist-cloud-a,
-  .mist-cloud-b,
-  .mist-cloud-c,
-  .mist-cloud-d,
-  .mist-mountain-breathe,
-  .animate-crest-logo,
-  .animate-crest-title,
-  .animate-crest-sub,
-  .animate-crest-line,
-  .animate-crest-fade,
-  .animate-scroll-cue,
-  .product-sharp-zoom,
-  .product-ken-burns {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-  }
-
-  /* Keep the rich shimmering champagne-gold gradient static under reduced motion */
-  .text-sunlit-gold,
-  .lakshi-hero-gold {
-    animation: none !important;
-    background-position: 50% 50% !important;
-    opacity: 1 !important;
-  }
-
-  .scroll-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
   }
 }
 

@@ -164,6 +164,7 @@ export function HeroStoryStage() {
     video.defaultMuted = true;
     video.muted = true;
     video.playsInline = true;
+    video.setAttribute('webkit-playsinline', 'true');
 
     if (prefersReducedMotion) {
       video.pause();
