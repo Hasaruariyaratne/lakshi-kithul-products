@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+﻿'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export interface TuningValues {
   mistSpeed: number;
@@ -99,9 +101,16 @@ interface TuningContextValue {
 const TuningContext = createContext<TuningContextValue | null>(null);
 
 export function TuningProvider({ children }: { children: ReactNode }) {
-  const [values, setValues] = useState<TuningValues>(loadTuning);
+  const [values, setValues] = useState<TuningValues>(DEFAULT_TUNING);
+  const hydratedRef = useRef(false);
 
   useEffect(() => {
+    hydratedRef.current = true;
+    setValues(loadTuning());
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
     } catch {

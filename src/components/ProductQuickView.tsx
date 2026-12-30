@@ -1,10 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+'use client';
+
+import { useState, type CSSProperties } from 'react';
 import { Check, Move, ShoppingBag, X } from 'lucide-react';
 import { formatLkr } from '../config/site';
 import { useTuning } from '../context/TuningContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import type { Product } from '../types';
+import { ModalShell } from './ui/ModalShell';
 
 interface ProductQuickViewProps {
   product: Product;
@@ -23,20 +25,6 @@ export function ProductQuickView({ product, onClose, onAddAndOpenCart }: Product
   const prefersReducedMotion = useReducedMotion();
   const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
 
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose]);
-
   const zoomDuration = `${(0.8 / Math.max(0.25, values.zoomSpeed)).toFixed(2)}s`;
   const driftEnabled = !prefersReducedMotion && values.rotateSpeed > 0.02 && pan === null;
   const driftDuration = `${(11 / Math.max(0.15, values.rotateSpeed)).toFixed(2)}s`;
@@ -53,19 +41,8 @@ export function ProductQuickView({ product, onClose, onAddAndOpenCart }: Product
     setPan({ x: -nx * 18, y: -ny * 14 });
   };
 
-  return createPortal(
-    <div
-      data-lenis-prevent
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-3 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quick-view-title"
-    >
-      <div
-        onClick={onClose}
-        className="animate-backdrop-fade fixed inset-0 bg-black/80 backdrop-blur-md"
-      />
-
+  return (
+    <ModalShell onClose={onClose} labelledBy="quick-view-title">
       <div className="relative z-10 my-auto grid max-h-[88svh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-[#e8c266]/40 bg-forest-950 shadow-2xl shadow-black/75 md:grid-cols-12 md:overflow-hidden">
         <button
           type="button"
@@ -187,7 +164,6 @@ export function ProductQuickView({ product, onClose, onAddAndOpenCart }: Product
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </ModalShell>
   );
 }

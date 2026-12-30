@@ -197,8 +197,40 @@ export async function fetchLiveSettings(): Promise<LiveSiteSettings | null> {
   }
 }
 
+async function getAccessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 export async function upsertProduct(input: ProductInput): Promise<LiveProduct> {
   const client = requireClient();
+
+  const token = await getAccessToken();
+  if (token && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(input),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { product: LiveProduct };
+        return json.product;
+      }
+      if (res.status !== 503) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || 'Failed to save product.');
+      }
+    } catch (err) {
+      if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+        throw err;
+      }
+    }
+  }
 
   const id = input.id.trim();
   if (!id) {
@@ -262,6 +294,25 @@ export async function deleteProduct(id: string): Promise<void> {
     throw new Error('Product ID is required.');
   }
 
+  const token = await getAccessToken();
+  if (token && typeof window !== 'undefined') {
+    try {
+      const res = await fetch(`/api/admin/products/${encodeURIComponent(trimmedId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) return;
+      if (res.status !== 503) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || 'Failed to delete product.');
+      }
+    } catch (err) {
+      if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+        throw err;
+      }
+    }
+  }
+
   const { error } = await client.from('products').delete().eq('id', trimmedId);
 
   if (error) {
@@ -311,6 +362,32 @@ export async function uploadProductImage(file: File, productId: string): Promise
 
 export async function updateSiteSettings(settings: LiveSiteSettings): Promise<LiveSiteSettings> {
   const client = requireClient();
+
+  const token = await getAccessToken();
+  if (token && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(settings),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { settings: LiveSiteSettings };
+        return json.settings;
+      }
+      if (res.status !== 503) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || 'Failed to update site settings.');
+      }
+    } catch (err) {
+      if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+        throw err;
+      }
+    }
+  }
 
   const whatsappNumber = settings.whatsappNumber.replace(/\D/g, '');
   if (!whatsappNumber) {

@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { ASSETS } from '../config/assets';

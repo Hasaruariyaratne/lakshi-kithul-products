@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertCircle,

@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+﻿'use client';
+
+import { useRef, type ReactNode } from 'react';
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -8,45 +14,37 @@ interface ScrollRevealProps {
 }
 
 /**
- * Smoothly fades and lifts content into view as the user scrolls down.
+ * GSAP ScrollTrigger entrance reveal for lower storefront sections.
  */
 export function ScrollReveal({ children, className = '', delayMs = 0 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const prefersReducedMotion = useReducedMotion();
-  const [visible, setVisible] = useState(prefersReducedMotion);
 
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setVisible(true);
-      return;
-    }
-
-    const node = ref.current;
-    if (!node) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      {
-        rootMargin: '0px 0px -10% 0px',
-        threshold: 0.12,
-      },
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
+  useGSAP(
+    () => {
+      if (!ref.current) return;
+      gsap.fromTo(
+        ref.current,
+        { autoAlpha: 0, y: 28 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.85,
+          delay: delayMs / 1000,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility',
+          scrollTrigger: {
+            trigger: ref.current,
+            start: 'top 88%',
+            once: true,
+          },
+        },
+      );
+    },
+    { scope: ref, dependencies: [delayMs] },
+  );
 
   return (
-    <div
-      ref={ref}
-      style={delayMs && !prefersReducedMotion ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`scroll-reveal ${visible ? 'is-visible' : ''} ${className}`}
-    >
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

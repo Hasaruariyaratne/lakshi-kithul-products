@@ -1,5 +1,8 @@
+'use client';
+
 import { useState } from 'react';
 import { Activity, HeartPulse, ShieldCheck, Zap } from 'lucide-react';
+import { SectionHeading } from './ui/SectionHeading';
 
 const BENEFITS = [
   {
@@ -40,17 +43,10 @@ export function BenefitsSection() {
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* Heading & Intro */}
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.24em] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:gap-3 sm:text-[11px] sm:tracking-[0.28em]">
-            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
-            <span style={{ forcedColorAdjust: 'none', color: '#f0ca6d' }}>
-              Pure Nutritional Goodness
-            </span>
-            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
-          </div>
-
-          <h2 className="mt-3 font-display text-[1.75rem] font-semibold leading-tight text-parchment-50 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-4xl lg:text-[2.75rem]">
-            Health &amp; Nutritional Benefits of Pure Kithul Treacle
-          </h2>
+          <SectionHeading
+            eyebrow="Pure Nutritional Goodness"
+            title="Health & Nutritional Benefits of Pure Kithul Treacle"
+          />
 
           <p className="mt-4 text-sm leading-relaxed text-parchment-50/90 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)] sm:text-base">
             Pure Kithul Treacle is more than a traditional Sri Lankan natural sweetener. It is a

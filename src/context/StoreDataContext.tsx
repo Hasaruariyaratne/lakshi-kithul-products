@@ -1,3 +1,5 @@
+'use client';
+
 import {
   createContext,
   useCallback,
@@ -43,11 +45,25 @@ const StoreDataContext = createContext<StoreDataContextValue>({
   refreshStoreData: async () => {},
 });
 
-export function StoreDataProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
-  const [settings, setSettings] = useState<LiveSiteSettings>(DEFAULT_LIVE_SETTINGS);
-  const [isLive, setIsLive] = useState(false);
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+interface StoreDataProviderProps {
+  children: ReactNode;
+  initialProducts?: Product[];
+  initialSettings?: LiveSiteSettings;
+  initialIsLive?: boolean;
+}
+
+export function StoreDataProvider({
+  children,
+  initialProducts,
+  initialSettings,
+  initialIsLive = false,
+}: StoreDataProviderProps) {
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? PRODUCTS);
+  const [settings, setSettings] = useState<LiveSiteSettings>(
+    initialSettings ?? DEFAULT_LIVE_SETTINGS,
+  );
+  const [isLive, setIsLive] = useState(initialIsLive);
+  const [loading, setLoading] = useState<boolean>(!initialIsLive && isSupabaseConfigured);
   const mountedRef = useRef(true);
 
   useEffect(() => {

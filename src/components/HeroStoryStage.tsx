@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ChevronDown, Pause, Play } from 'lucide-react';
 import { ASSETS } from '../config/assets';

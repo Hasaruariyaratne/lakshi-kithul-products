@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { useEffect, useRef } from 'react';
 import { ArrowDown, Award, Droplets, Leaf, ShieldCheck } from 'lucide-react';
 import { ASSETS } from '../config/assets';

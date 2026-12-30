@@ -1,10 +1,10 @@
+'use client';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
   MessageCircle,
-  Minus,
-  Plus,
   ShoppingBag,
   Trash2,
   X,
@@ -14,6 +14,7 @@ import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ProductVisual } from './ProductVisual';
+import { QuantityStepper } from './ui/QuantityStepper';
 import { VolumetricMist } from './VolumetricMist';
 
 export function CartDrawer() {
@@ -231,27 +232,13 @@ export function CartDrawer() {
                       </div>
 
                       <div className="mt-2.5 flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center rounded-full border border-parchment-200/20 bg-forest-950/75 p-0.5">
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(product.id, quantity - 1)}
-                            aria-label={`Decrease quantity of ${product.name}`}
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-parchment-100 transition-colors hover:bg-parchment-100/12"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span className="min-w-7 text-center text-xs font-semibold text-parchment-50">
-                            {quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(product.id, quantity + 1)}
-                            aria-label={`Increase quantity of ${product.name}`}
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-parchment-100 transition-colors hover:bg-parchment-100/12"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        <QuantityStepper
+                          compact
+                          quantity={quantity}
+                          itemName={product.name}
+                          onDecrement={() => updateQuantity(product.id, quantity - 1)}
+                          onIncrement={() => updateQuantity(product.id, quantity + 1)}
+                        />
 
                         <span className="text-sm font-semibold text-gold-400">
                           {formatLkr(product.priceLkr * quantity)}

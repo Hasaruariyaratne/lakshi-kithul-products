@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Product {
+  id                String   @id
+  name              String
+  subtitle          String   @default("")
+  category          String
+  sizeLabel         String   @map("size_label")
+  priceLkr          Int      @map("price_lkr")
+  compareAtPriceLkr Int?     @map("compare_at_price_lkr")
+  badge             String?
+  description       String   @default("")
+  highlights        String[] @default([])
+  servingIdeas      String[] @default([]) @map("serving_ideas")
+  imageUrl          String   @map("image_url")
+  imageAlt          String   @default("") @map("image_alt")
+  visualMode        String   @default("bottle") @map("visual_mode")
+  inStock           Boolean  @default(true) @map("in_stock")
+  isActive          Boolean  @default(true) @map("is_active")
+  sortOrder         Int      @default(0) @map("sort_order")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder, createdAt], map: "products_active_sort_idx")
+  @@map("products")
+}
+
+model SiteSettings {
+  id               Int      @id @default(1)
+  whatsappNumber   String   @map("whatsapp_number")
+  whatsappDisplay  String   @map("whatsapp_display")
+  address          String
+  facebookPageName String   @map("facebook_page_name")
+  facebookPageUrl  String   @default("") @map("facebook_page_url")
+  deliveryNote     String   @default("Delivery fee confirmed directly on WhatsApp.") @map("delivery_note")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}

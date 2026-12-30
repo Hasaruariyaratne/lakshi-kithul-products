@@ -1,7 +1,11 @@
+'use client';
+
 import { Download, ExternalLink, MapPin, MessageCircle, QrCode } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/site';
 import { useStoreData } from '../context/StoreDataContext';
+import { GlassCard } from './ui/GlassCard';
+import { SectionHeading } from './ui/SectionHeading';
 
 function FacebookIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -32,23 +36,15 @@ export function ContactSection() {
     >
       <div className="relative z-10 mx-auto max-w-4xl">
         {/* Heading */}
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="inline-flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.24em] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:gap-3 sm:text-[11px] sm:tracking-[0.28em]">
-            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
-            <span style={{ forcedColorAdjust: 'none', color: '#f0ca6d' }}>Get In Touch</span>
-            <span className="h-px w-6 bg-[#f0ca6d]/80 sm:w-8" aria-hidden="true" />
-          </div>
-          <h2 className="mt-3 font-display text-[1.75rem] font-semibold text-parchment-50 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-4xl lg:text-[2.75rem]">
-            Contact Us
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-parchment-50/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] sm:text-base">
-            Order directly on WhatsApp, scan our QR codes, or visit us in Gampaha.
-          </p>
-        </div>
+        <SectionHeading
+          eyebrow="Get In Touch"
+          title="Contact Us"
+          description="Order directly on WhatsApp, scan our QR codes, or visit us in Gampaha."
+        />
 
         <div className="mt-8 flex flex-col gap-5 sm:mt-10 sm:gap-6">
           {/* Brand Logo + Address + Direct Buttons (Neutral dark-glass at rest!) */}
-          <div className="flex flex-col items-center gap-5 rounded-3xl border border-parchment-200/18 bg-forest-950/68 p-5 text-center shadow-2xl shadow-black/40 backdrop-blur-md sm:flex-row sm:items-center sm:p-8 sm:text-left">
+          <GlassCard className="flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:items-center sm:p-8 sm:text-left">
             <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-[#f0ca6d]/80 bg-parchment-100 p-1 shadow-xl shadow-black/45 sm:h-24 sm:w-24">
               <img
                 src={ASSETS.brand.logo}
@@ -96,7 +92,7 @@ export function ContactSection() {
                 )}
               </div>
             </div>
-          </div>
+          </GlassCard>
 
           {/* Dual QR Cards — BOTH neutral dark-glass at rest, brand-colored on hover/click! */}
           <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">

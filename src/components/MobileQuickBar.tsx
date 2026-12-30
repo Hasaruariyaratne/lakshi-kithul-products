@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { Compass, Leaf, ShoppingBag, Sparkles, TreePalm } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import type { NavSectionId } from './Header';

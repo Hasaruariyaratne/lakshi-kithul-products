@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
@@ -15,24 +17,24 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react';
-import { AdminLoginForm } from '../components/admin/AdminLoginForm';
+import { AdminLoginForm } from './AdminLoginForm';
 import {
   ProductEditorModal,
   type AdminProduct,
-} from '../components/admin/ProductEditorModal';
-import { SettingsEditor } from '../components/admin/SettingsEditor';
-import { ASSETS } from '../config/assets';
-import { formatLkr, SITE_CONFIG } from '../config/site';
-import { useStoreData } from '../context/StoreDataContext';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+} from './ProductEditorModal';
+import { SettingsEditor } from './SettingsEditor';
+import { ASSETS } from '../../config/assets';
+import { formatLkr, SITE_CONFIG } from '../../config/site';
+import { useStoreData } from '../../context/StoreDataContext';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
   deleteProduct,
   fetchLiveProducts,
   isUserAdmin,
   signOutAdmin,
   upsertProduct,
-} from '../services/storeApi';
-import type { Product } from '../types';
+} from '../../services/storeApi';
+import type { Product } from '../../types';
 
 type AdminTab = 'products' | 'settings';
 

@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PRODUCTS } from '../data/products';
 import type { CartItem, Product } from '../types';
@@ -62,18 +64,26 @@ function hydrateEntries(entries: StoredCartEntry[], catalog: Product[]): CartIte
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { products, isLive } = useStoreData();
+  const hydratedRef = useRef(false);
   const pendingEntriesRef = useRef<StoredCartEntry[] | null>(null);
-  const [items, setItems] = useState<CartItem[]>(() => {
-    const entries = readStoredEntries();
-    pendingEntriesRef.current = entries;
-    return hydrateEntries(entries, PRODUCTS);
-  });
+  const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [badgePulseKey, setBadgePulseKey] = useState(0);
   const [lastAddedName, setLastAddedName] = useState<string | null>(null);
 
+  // Hydrate cart from localStorage strictly after SSR hydration to prevent React #418
+  useEffect(() => {
+    const entries = readStoredEntries();
+    pendingEntriesRef.current = entries;
+    hydratedRef.current = true;
+    if (entries.length > 0) {
+      setItems(hydrateEntries(entries, products));
+    }
+  }, []);
+
   // Sync cart items whenever live Supabase products finish loading or refresh
   useEffect(() => {
+    if (!hydratedRef.current) return;
     if (!isLive && products === PRODUCTS) return;
     setItems((prev) => {
       const currentEntries =
@@ -95,6 +105,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [products, isLive]);
 
   useEffect(() => {
+    if (!hydratedRef.current) return;
     try {
       const entries =
         pendingEntriesRef.current && pendingEntriesRef.current.length > items.length

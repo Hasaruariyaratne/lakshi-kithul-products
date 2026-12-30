@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Eye, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { Eye, ShoppingBag } from 'lucide-react';
 import { formatLkr } from '../config/site';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
@@ -7,6 +9,9 @@ import { PRODUCT_CATEGORIES } from '../data/products';
 import type { Product, ProductCategory } from '../types';
 import { ProductQuickView } from './ProductQuickView';
 import { ProductVisual } from './ProductVisual';
+import { ProductCardSkeleton } from './ui/ProductCardSkeleton';
+import { QuantityStepper } from './ui/QuantityStepper';
+import { SectionHeading } from './ui/SectionHeading';
 
 type FilterId = 'all' | ProductCategory;
 
@@ -14,7 +19,7 @@ export function ProductsSection() {
   const [selectedCategory, setSelectedCategory] = useState<FilterId>('all');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const { addItem, updateQuantity, getItemQuantity, openCart } = useCart();
-  const { products, isLive } = useStoreData();
+  const { products, isLive, loading } = useStoreData();
 
   const filteredProducts =
     selectedCategory === 'all'
@@ -29,18 +34,12 @@ export function ProductsSection() {
       <div className="mx-auto max-w-6xl">
         {/* Section Heading & Filters */}
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-xs font-medium tracking-[0.2em] text-gold-400 uppercase">
-              From Kothmale Palms
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold text-parchment-50 sm:text-4xl">
-              Our Kithul Collection
-            </h2>
-            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-parchment-100/76 sm:text-base">
-              Bottled pure without added sugar or preservatives. Tap the eye icon on any item to
-              inspect it up close emerging from the Kothmale mist.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow="From Kothmale Palms"
+            title="Our Kithul Collection"
+            description="Bottled pure without added sugar or preservatives. Tap the eye icon on any item to inspect it up close emerging from the Kothmale mist."
+            align="left"
+          />
 
           {/* Category Filter Pills */}
           <div
@@ -72,7 +71,9 @@ export function ProductsSection() {
 
         {/* Product Grid */}
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {filteredProducts.map((product) => {
+          {loading && !isLive && products.length === 0
+            ? Array.from({ length: 4 }, (_, idx) => <ProductCardSkeleton key={idx} />)
+            : filteredProducts.map((product) => {
             const qtyInCart = getItemQuantity(product.id);
             return (
               <article
@@ -145,27 +146,12 @@ export function ProductsSection() {
                         </button>
                       ) : qtyInCart > 0 ? (
                         <div className="flex items-center gap-2">
-                          <div className="flex flex-1 items-center justify-between rounded-full border border-gold-400/50 bg-forest-900/80 px-1.5 py-1">
-                            <button
-                              type="button"
-                              onClick={() => updateQuantity(product.id, qtyInCart - 1)}
-                              aria-label={`Decrease quantity of ${product.name}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-parchment-100 transition-colors hover:bg-parchment-100/12"
-                            >
-                              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                            <span className="text-sm font-semibold text-parchment-50">
-                              {qtyInCart}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQuantity(product.id, qtyInCart + 1)}
-                              aria-label={`Increase quantity of ${product.name}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-parchment-100 transition-colors hover:bg-parchment-100/12"
-                            >
-                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          </div>
+                          <QuantityStepper
+                            quantity={qtyInCart}
+                            itemName={product.name}
+                            onDecrement={() => updateQuantity(product.id, qtyInCart - 1)}
+                            onIncrement={() => updateQuantity(product.id, qtyInCart + 1)}
+                          />
                           <button
                             type="button"
                             onClick={openCart}

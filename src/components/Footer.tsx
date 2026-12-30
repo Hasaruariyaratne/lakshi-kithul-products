@@ -1,3 +1,5 @@
+﻿'use client';
+
 import { MessageCircle } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/site';
