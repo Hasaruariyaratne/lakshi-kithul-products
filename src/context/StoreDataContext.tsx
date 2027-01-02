@@ -12,13 +12,13 @@ import {
 } from 'react';
 import { SITE_CONFIG } from '../config/site';
 import { PRODUCTS } from '../data/products';
-import { isSupabaseConfigured } from '../lib/supabase';
-import {
-  fetchLiveProducts,
-  fetchLiveSettings,
-  type LiveSiteSettings,
-} from '../services/storeApi';
+import type { LiveSiteSettings } from '../services/storeApi';
 import type { Product } from '../types';
+
+const HAS_SUPABASE_ENV = Boolean(
+  (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim() &&
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim(),
+);
 
 export const DEFAULT_LIVE_SETTINGS: LiveSiteSettings = {
   whatsappNumber: SITE_CONFIG.whatsappNumber,
@@ -63,7 +63,7 @@ export function StoreDataProvider({
     initialSettings ?? DEFAULT_LIVE_SETTINGS,
   );
   const [isLive, setIsLive] = useState(initialIsLive);
-  const [loading, setLoading] = useState<boolean>(!initialIsLive && isSupabaseConfigured);
+  const [loading, setLoading] = useState<boolean>(!initialIsLive && HAS_SUPABASE_ENV);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function StoreDataProvider({
   }, []);
 
   const refreshStoreData = useCallback(async () => {
-    if (!isSupabaseConfigured) {
+    if (!HAS_SUPABASE_ENV) {
       if (mountedRef.current) {
         setLoading(false);
         setIsLive(false);
@@ -87,6 +87,8 @@ export function StoreDataProvider({
     }
 
     try {
+      // Lazy-load Supabase client & storeApi so @supabase/supabase-js stays out of the initial bundle
+      const { fetchLiveProducts, fetchLiveSettings } = await import('../services/storeApi');
       const [productsResult, settingsResult] = await Promise.allSettled([
         fetchLiveProducts({ includeInactive: false }),
         fetchLiveSettings(),
@@ -119,9 +121,12 @@ export function StoreDataProvider({
     }
   }, []);
 
+  // Skip redundant client refetch when SSR already provided live DB data
   useEffect(() => {
-    void refreshStoreData();
-  }, [refreshStoreData]);
+    if (!initialIsLive && HAS_SUPABASE_ENV) {
+      void refreshStoreData();
+    }
+  }, [initialIsLive, refreshStoreData]);
 
   const value = useMemo<StoreDataContextValue>(
     () => ({

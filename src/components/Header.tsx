@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { SITE_CONFIG } from '../config/site';
@@ -26,12 +26,19 @@ const NAV_ITEMS: { id: NavSectionId; label: string }[] = [
  * - Smooth vertical gradient dissolving organically into the background (deepens softly on scroll)
  * - Explicit unlayered CSS classes prevent Chrome `:link` / `:visited` blue & purple overrides!
  */
-export function Header({ activeSection }: HeaderProps) {
+export const Header = memo(function Header({ activeSection }: HeaderProps) {
   const { totalItems, openCart, badgePulseKey } = useCart();
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => {
+      const next = window.scrollY > 36;
+      if (next !== scrolledRef.current) {
+        scrolledRef.current = next;
+        setScrolled(next);
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -57,6 +64,7 @@ export function Header({ activeSection }: HeaderProps) {
             <img
               src={ASSETS.brand.logo}
               alt="Lakshi Kithul Products logo"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </span>
@@ -125,4 +133,4 @@ export function Header({ activeSection }: HeaderProps) {
       </div>
     </header>
   );
-}
+});

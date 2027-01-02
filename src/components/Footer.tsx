@@ -1,11 +1,12 @@
 ﻿'use client';
 
+import { memo } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/site';
 import { useStoreData } from '../context/StoreDataContext';
 
-export function Footer() {
+export const Footer = memo(function Footer() {
   const { settings } = useStoreData();
   const helloUrl = buildWhatsAppUrl(
     'Hello Lakshi Kithul Products! I would like to inquire about your products.',
@@ -20,6 +21,8 @@ export function Footer() {
             <img
               src={ASSETS.brand.logo}
               alt="Lakshi Kithul logo"
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>
@@ -73,4 +76,4 @@ export function Footer() {
       </div>
     </footer>
   );
-}
+});

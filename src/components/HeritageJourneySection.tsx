@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Award, Droplets, Leaf, ShieldCheck } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { useTuning } from '../context/TuningContext';
@@ -14,6 +14,7 @@ interface JourneyStep {
   heading: string;
   body: string;
   image: string;
+  glowImage: string;
   imageAlt: string;
 }
 
@@ -25,6 +26,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Rooted in the Misty Hills',
     body: 'High in Sri Lanka’s central highlands, Kothmale’s cool mountain rains and misty valleys nurture wild Kithul palms rich with natural sweetness — a heritage passed across generations.',
     image: ASSETS.journey.kothmale1,
+    glowImage: ASSETS.journeyGlow.kothmale1,
     imageAlt: 'Panoramic view of Kothmale misty green mountain valley and reservoir in Sri Lanka',
   },
   {
@@ -34,6 +36,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'The Wild Kithul Blossom',
     body: 'Every drop begins with the mature blossom of the wild Caryota urens palm — grown without chemical fertilizers or artificial care, nourished only by highland sun and rain.',
     image: ASSETS.journey.kithulFlower,
+    glowImage: ASSETS.journeyGlow.kithulFlower,
     imageAlt: 'Wild Sri Lankan Kithul palm blossom clusters hanging beneath lush green fronds',
   },
   {
@@ -43,6 +46,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Hands Guided by Tradition',
     body: 'Before sunrise, skilled village tappers ascend towering Kithul trunks carrying a clay pot and tapping knife — keeping an ancient craft alive with patience and precision.',
     image: ASSETS.journey.tapperClimb,
+    glowImage: ASSETS.journeyGlow.tapperClimb,
     imageAlt: 'Traditional Sri Lankan Kithul tapper climbing a tall palm trunk with a clay pot',
   },
   {
@@ -52,6 +56,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Tapped at the Perfect Moment',
     body: 'With a practised slice across the bound flower stalk, pure crystal-clear nectar begins to weep drop by drop — no shortcuts, no blending, only true highland harvest.',
     image: ASSETS.journey.flowerCutting,
+    glowImage: ASSETS.journeyGlow.flowerCutting,
     imageAlt: 'Close-up of a tapping knife slicing a bound Kithul flower stalk releasing golden sap drops',
   },
   {
@@ -61,6 +66,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Straight from Palm to Clay Pot',
     body: 'Fresh unrefined sap (thelidiya) gathers gently inside traditional earthen clay pots tied high in coir rope, preserving its floral aroma and delicate mineral balance.',
     image: ASSETS.journey.sapCollecting,
+    glowImage: ASSETS.journeyGlow.sapCollecting,
     imageAlt: 'Traditional earthen clay pot tied with coir rope collecting fresh Kithul sap',
   },
   {
@@ -70,6 +76,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Slow-Reduced into Amber Gold',
     body: 'Gently simmered over steady heat until it deepens into velvety golden treacle — strictly zero added sugar, zero artificial flavours, and zero preservatives.',
     image: ASSETS.journey.treacleMaking,
+    glowImage: ASSETS.journeyGlow.treacleMaking,
     imageAlt: 'Artisan hands stirring thick simmering golden-red Kithul treacle inside a wide iron pan',
   },
   {
@@ -79,6 +86,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     heading: 'Hand-Moulded Kithul Jaggery',
     body: 'Rich condensed nectar is poured into natural coconut-shell moulds to set into traditional Kithul hakuru — crisp on the bite, melting softly with roasted caramel warmth.',
     image: ASSETS.journey.jaggeryMaking,
+    glowImage: ASSETS.journeyGlow.jaggeryMaking,
     imageAlt: 'Traditional Sri Lankan Kithul jaggery set in coconut-shell moulds beside a leaf-wrapped bundle',
   },
 ];
@@ -94,18 +102,54 @@ const WHY_LAKSHI = [
  * Kothmale Heritage Journey:
  * - Clickable chapter bar positioned cleanly along the TOP
  * - Pinned sticky scroll viewport alternating Photo LEFT / RIGHT on every step
- * - Live true-alpha `VolumetricMist` flowing around the BACKGROUND (never obscuring the sharp photo itself!)
+ * - Updates React state ONLY on discrete step changes (0..6) instead of every scroll pixel
+ * - Pre-blurred tiny WebP glow textures replace 7 live full-screen `blur-3xl` GPU passes
+ * - Pauses Journey VolumetricMist when section is outside the viewport
  */
-export function HeritageJourneySection() {
-  const { containerRef, progress, prefersReducedMotion } = useSectionScrollProgress();
+export const HeritageJourneySection = memo(function HeritageJourneySection() {
   const { values } = useTuning();
   const navRef = useRef<HTMLElement | null>(null);
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeIndexRef = useRef(0);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [sectionNearView, setSectionNearView] = useState(false);
 
   const total = JOURNEY_STEPS.length;
-  const activeIndex = prefersReducedMotion
-    ? 0
-    : Math.min(total - 1, Math.floor(progress * total));
+
+  const handleProgress = useCallback(
+    (progress: number) => {
+      const next = Math.min(total - 1, Math.floor(progress * total));
+      if (next !== activeIndexRef.current) {
+        activeIndexRef.current = next;
+        setActiveIndex(next);
+      }
+    },
+    [total],
+  );
+
+  const { containerRef, prefersReducedMotion } = useSectionScrollProgress({
+    onProgress: handleProgress,
+  });
+
+  // Pause Journey VolumetricMist whenever this section is outside the viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setSectionNearView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setSectionNearView(Boolean(entries[0]?.isIntersecting));
+      },
+      { rootMargin: '180px 0px' },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [containerRef]);
 
   // Keep the active pill smoothly centered inside the horizontal mobile nav strip
   useEffect(() => {
@@ -154,11 +198,15 @@ export function HeritageJourneySection() {
                       <img
                         src={step.image}
                         alt={step.imageAlt}
+                        loading="lazy"
+                        decoding="async"
                         className="aspect-[4/3] w-full object-cover"
                       />
                     </div>
                   </div>
-                  <div className={`md:col-span-6 ${photoOnRight ? 'md:order-1 md:text-right' : 'md:order-2'}`}>
+                  <div
+                    className={`md:col-span-6 ${photoOnRight ? 'md:order-1 md:text-right' : 'md:order-2'}`}
+                  >
                     <span className="text-[11px] font-semibold tracking-[0.2em] text-gold-400 uppercase">
                       {step.number} • {step.eyebrow}
                     </span>
@@ -180,7 +228,7 @@ export function HeritageJourneySection() {
 
   return (
     <section id="journey" className="relative w-full">
-      {/* Pure soft gradient haze bridging Pour Video seamlessly into Journey (zero image edges!) */}
+      {/* Pure soft gradient haze bridging Pour Video seamlessly into Journey */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 -top-24 z-30 h-44 select-none"
@@ -199,7 +247,7 @@ export function HeritageJourneySection() {
               'linear-gradient(180deg, rgba(12, 23, 18, 0.96) 0%, rgba(12, 23, 18, 0.72) 18%, rgba(12, 23, 18, 0.68) 76%, rgba(12, 23, 18, 0.3) 92%, rgba(12, 23, 18, 0) 100%)',
           }}
         >
-          {/* === BACKGROUND LAYER: ambient active photo glow + FULL LIVE MIST around photos === */}
+          {/* === BACKGROUND LAYER: pre-blurred ambient glow (~0.6 KB each, 0 live GPU blur!) + LIVE MIST === */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -213,10 +261,12 @@ export function HeritageJourneySection() {
             {JOURNEY_STEPS.map((step, idx) => (
               <img
                 key={step.number}
-                src={step.image}
+                src={step.glowImage}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 style={{ opacity: idx === activeIndex ? values.journeyBgVisibility : 0 }}
-                className="absolute inset-0 h-full w-full scale-110 object-cover blur-3xl transition-opacity duration-700"
+                className="absolute inset-0 h-full w-full scale-110 object-cover transition-opacity duration-700"
               />
             ))}
 
@@ -229,9 +279,10 @@ export function HeritageJourneySection() {
               }}
             />
 
-            {/* Live Volumetric Mist controlled by Tool #6 */}
+            {/* Live Volumetric Mist controlled by Tool #6 — pauses when Journey is offscreen */}
             <VolumetricMist
               variant="hero"
+              active={sectionNearView}
               speedOverride={values.journeyMistSpeed}
               densityOverride={values.journeyMistDensity}
             />
@@ -240,11 +291,17 @@ export function HeritageJourneySection() {
           {/* === TOP: Title & Horizontal Step Bar positioned right at the top === */}
           <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center gap-2 text-center sm:gap-3">
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:gap-x-4">
-              <span className="h-px w-6 bg-gradient-to-l from-gold-400/80 to-transparent sm:w-8" aria-hidden="true" />
+              <span
+                className="h-px w-6 bg-gradient-to-l from-gold-400/80 to-transparent sm:w-8"
+                aria-hidden="true"
+              />
               <p className="text-[10px] font-semibold tracking-[0.24em] text-gold-400 uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-[11px] sm:tracking-[0.28em]">
                 Kothmale Heritage Journey
               </p>
-              <span className="h-px w-6 bg-gradient-to-r from-gold-400/80 to-transparent sm:w-8" aria-hidden="true" />
+              <span
+                className="h-px w-6 bg-gradient-to-r from-gold-400/80 to-transparent sm:w-8"
+                aria-hidden="true"
+              />
             </div>
 
             {/* Clean Top Step Navigation Strip — single scrollable row on mobile */}
@@ -286,7 +343,13 @@ export function HeritageJourneySection() {
               const isActive = idx === activeIndex;
               const photoOnRight = idx % 2 === 1;
               const slideOffset =
-                idx < activeIndex ? '-translate-y-6' : idx > activeIndex ? 'translate-y-6' : 'translate-y-0';
+                idx < activeIndex
+                  ? '-translate-y-6'
+                  : idx > activeIndex
+                    ? 'translate-y-6'
+                    : 'translate-y-0';
+              // Preload active & immediate next step once Journey approaches viewport
+              const loadingMode = sectionNearView && idx <= activeIndex + 1 ? 'eager' : 'lazy';
 
               return (
                 <article
@@ -318,6 +381,8 @@ export function HeritageJourneySection() {
                       <img
                         src={step.image}
                         alt={step.imageAlt}
+                        loading={loadingMode}
+                        decoding="async"
                         className="h-full w-full object-cover object-center"
                       />
                     </div>
@@ -388,7 +453,7 @@ export function HeritageJourneySection() {
         </div>
       </div>
 
-      {/* Why Choose Lakshi Quality Strip — completely transparent over MistBackground (zero seam line!) */}
+      {/* Why Choose Lakshi Quality Strip — completely transparent over MistBackground */}
       <div className="relative px-4 py-10 sm:px-6 sm:py-16">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6">
           {WHY_LAKSHI.map(({ icon: Icon, label }) => (
@@ -406,4 +471,4 @@ export function HeritageJourneySection() {
       </div>
     </section>
   );
-}
+});

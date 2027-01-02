@@ -23,6 +23,15 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        <link
+          rel="preload"
+          as="image"
+          href="/assests/optimized/mist-layer-1.webp"
+          type="image/webp"
+          fetchPriority="high"
+        />
+      </head>
       <body>
         <StoreDataProvider
           initialProducts={initialStore.products}

@@ -1,9 +1,9 @@
 ﻿'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ChevronDown, Pause, Play } from 'lucide-react';
 import { ASSETS } from '../config/assets';
-import { useTuning } from '../context/TuningContext';
+import { useTuning, type TuningValues } from '../context/TuningContext';
 import { useSectionScrollProgress } from '../hooks/useSectionScrollProgress';
 import { VolumetricMist } from './VolumetricMist';
 
@@ -33,11 +33,27 @@ const CHAPTERS: StoryChapter[] = [
   },
 ];
 
-function HighlandMotes({ paused }: { paused: boolean }) {
+const CHAPTER_SLOTS: [number, number][] = [
+  [0.0, 0.3],
+  [0.34, 0.66],
+  [0.7, 1.0],
+];
+
+const HighlandMotes = memo(function HighlandMotes({ paused }: { paused: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [docVisible, setDocVisible] = useState(true);
 
   useEffect(() => {
-    if (paused) return;
+    const onVis = () => setDocVisible(!document.hidden);
+    onVis();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const isRunning = !paused && docVisible;
+
+  useEffect(() => {
+    if (!isRunning) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -59,28 +75,41 @@ function HighlandMotes({ paused }: { paused: boolean }) {
       phase: Math.random() * Math.PI * 2,
     }));
 
+    let resizeTimer = 0;
     const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }, 120);
     };
     window.addEventListener('resize', onResize, { passive: true });
 
     let t = 0;
-    const render = () => {
-      t += 0.012;
-      ctx.clearRect(0, 0, width, height);
+    let lastTs = performance.now();
+    const MIN_FRAME_MS = 32; // ~31fps delta-time paced — silky & half GPU/CPU cost
 
-      for (const m of motes) {
-        m.x += m.vx;
-        m.y += m.vy + Math.sin(t + m.phase) * 0.08;
-        if (m.x > width + 10) m.x = -10;
-        if (m.y < -10) m.y = height + 10;
+    const render = (now: number) => {
+      const elapsed = now - lastTs;
+      if (elapsed >= MIN_FRAME_MS) {
+        const step = Math.min(100, elapsed) / 16.667;
+        lastTs = now;
+        t += 0.012 * step;
+        ctx.clearRect(0, 0, width, height);
 
-        const twinkle = 0.6 + Math.sin(t * 1.3 + m.phase) * 0.4;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(246, 224, 168, ${m.alpha * twinkle})`;
-        ctx.fill();
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.x += m.vx * step;
+          m.y += (m.vy + Math.sin(t + m.phase) * 0.08) * step;
+          if (m.x > width + 10) m.x = -10;
+          if (m.y < -10) m.y = height + 10;
+
+          const twinkle = 0.6 + Math.sin(t * 1.3 + m.phase) * 0.4;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(246, 224, 168, ${(m.alpha * twinkle).toFixed(3)})`;
+          ctx.fill();
+        }
       }
       rafId = window.requestAnimationFrame(render);
     };
@@ -88,9 +117,10 @@ function HighlandMotes({ paused }: { paused: boolean }) {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(resizeTimer);
       window.removeEventListener('resize', onResize);
     };
-  }, [paused]);
+  }, [isRunning]);
 
   if (paused) return null;
 
@@ -101,133 +131,307 @@ function HighlandMotes({ paused }: { paused: boolean }) {
       className="pointer-events-none absolute inset-0 z-10 h-full w-full"
     />
   );
-}
+});
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-function computeChapterStyle(
-  videoProgress: number,
-  index: number,
-  fadeWidth: number,
-  shiftMult: number,
-) {
-  // Strictly NON-OVERLAPPING chapter windows with a tiny breathing gap so two titles NEVER collide!
-  const slots: [number, number][] = [
-    [0.0, 0.30],
-    [0.34, 0.66],
-    [0.70, 1.0],
-  ];
-  const [slotStart, slotEnd] = slots[index];
-  const halfFade = Math.min(0.11, Math.max(0.02, fadeWidth));
-
-  let opacity = 1;
-  if (index > 0 && videoProgress < slotStart + halfFade) {
-    opacity = smoothstep(slotStart, slotStart + halfFade, videoProgress);
-  } else if (index < slots.length - 1 && videoProgress > slotEnd - halfFade) {
-    opacity = 1 - smoothstep(slotEnd - halfFade, slotEnd, videoProgress);
-  }
-
-  if (videoProgress < slotStart - 0.01 || videoProgress > slotEnd + 0.01) {
-    opacity = 0;
-  }
-
-  const center = (slotStart + slotEnd) / 2;
-  const offset = (videoProgress - center) * -42 * shiftMult;
-
-  return {
-    opacity,
-    transform: `translate3d(0, ${offset.toFixed(1)}px, 0)`,
-    visibility: opacity <= 0.01 ? ('hidden' as const) : ('visible' as const),
-    pointerEvents: opacity > 0.5 ? ('auto' as const) : ('none' as const),
-  };
-}
-
 /**
  * Option A — Unified Single Sticky Stage:
- * - Intro uses ONLY `mist layer 1.jpeg` (the majestic misty Kothmale mountains)
- *   plus lively brisk transparent mist + Golden Sunlit Crest (NO glitch, NO village photo!)
- * - On scroll, the full-screen crystal-clear `pour video.mp4` (ZERO mist on top!)
- *   crossfades DIRECTLY through the mountain view in the exact same sticky frame —
- *   ZERO black gap, ZERO hard edge, ZERO seam!
+ * - Intro uses ONLY `mist-layer-1.webp` (the majestic misty Kothmale mountains)
+ *   plus lively brisk transparent mist + Golden Sunlit Crest
+ * - On scroll, the full-screen crystal-clear `pour video.mp4`
+ *   crossfades DIRECTLY through the mountain view in the exact same sticky frame
+ * - All continuous scroll animations drive DOM refs directly (0 React re-renders during scroll!)
+ * - Automatically pauses offscreen/hidden mist canvases, motes, and video decoding
  */
-export function HeroStoryStage() {
-  const { containerRef, progress, prefersReducedMotion } = useSectionScrollProgress();
+export const HeroStoryStage = memo(function HeroStoryStage() {
   const { values } = useTuning();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(!prefersReducedMotion);
+  const valuesRef = useRef<TuningValues>(values);
+  valuesRef.current = values;
 
-  useEffect(() => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const scene1Ref = useRef<HTMLDivElement | null>(null);
+  const mountainBgRef = useRef<HTMLDivElement | null>(null);
+  const crestRef = useRef<HTMLDivElement | null>(null);
+  const scene2Ref = useRef<HTMLDivElement | null>(null);
+  const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const cueRef = useRef<HTMLAnchorElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
+
+  const latestProgressRef = useRef(0);
+  const heroInViewRef = useRef(true);
+  const userPausedRef = useRef(false);
+  const wantsVideoPlayRef = useRef(false);
+  const activeChapterRef = useRef(0);
+  const showPlayPillRef = useRef(false);
+  const scene1VisibleRef = useRef(true);
+  const videoPreloadedRef = useRef(false);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const [showPlayPill, setShowPlayPill] = useState(false);
+  const [heroInView, setHeroInView] = useState(true);
+  const [scene1Visible, setScene1Visible] = useState(true);
+  const [shouldPreloadVideo, setShouldPreloadVideo] = useState(false);
+
+  const syncVideoPlayback = useCallback((shouldPlay: boolean) => {
+    wantsVideoPlayRef.current = shouldPlay;
     const video = videoRef.current;
     if (!video) return;
+
+    if (!shouldPlay || userPausedRef.current) {
+      if (!video.paused) {
+        video.pause();
+      }
+      return;
+    }
 
     video.defaultMuted = true;
     video.muted = true;
     video.playsInline = true;
     video.setAttribute('webkit-playsinline', 'true');
 
-    if (prefersReducedMotion) {
-      video.pause();
-      setIsPlaying(false);
-      return;
+    if (video.paused) {
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => setIsPlaying(true))
+          .catch(() => setIsPlaying(false));
+      }
     }
+  }, []);
 
-    const cleanupUnlock = () => {
-      window.removeEventListener('touchstart', unlockPlayback);
-      window.removeEventListener('pointerdown', unlockPlayback);
-      window.removeEventListener('scroll', unlockPlayback);
-    };
+  const applyScrollStyles = useCallback(
+    (progress: number) => {
+      latestProgressRef.current = progress;
+      const v = valuesRef.current;
 
-    const attemptPlay = () => {
+      // Upgrade video preload once the instant the user starts scrolling toward Scene 2
+      if (!videoPreloadedRef.current && progress > 0.01) {
+        videoPreloadedRef.current = true;
+        setShouldPreloadVideo(true);
+      }
+
+      const fadeStart = v.fadeStart;
+      const fadeEnd = Math.min(0.92, v.fadeStart + v.fadeWidth);
+      const crestExitStart = Math.max(0.04, fadeStart - 0.06);
+      const crestExitEnd = Math.max(crestExitStart + 0.08, fadeStart + v.fadeWidth * 0.52);
+
+      const crestExit = smoothstep(crestExitStart, crestExitEnd, progress);
+      const crestOpacity = 1 - crestExit;
+      const crestY = crestExit * -48;
+      const crestScale = 1 + crestExit * 0.05;
+      const crestBlur = crestExit * 8;
+
+      const videoFadeIn = smoothstep(fadeStart, fadeEnd, progress);
+      const mountainOpacity = 1 - videoFadeIn;
+      const mountainScale = 1.04 + progress * 0.22;
+      const mountainY = progress * -32;
+
+      const videoScale = 1.01 + Math.max(0, progress - fadeStart) * 0.1;
+      const videoProgress = Math.max(
+        0,
+        Math.min(1, (progress - Math.max(0.32, fadeEnd - 0.02)) / Math.max(0.15, 1 - fadeEnd)),
+      );
+
+      const cueOpacity = Math.max(0, 1 - progress * 9);
+      const controlsOpacity = smoothstep(
+        Math.max(0.28, fadeEnd - 0.06),
+        Math.min(0.95, fadeEnd + 0.06),
+        progress,
+      );
+
+      // Scene 1 DOM updates
+      const scene1El = scene1Ref.current;
+      if (scene1El) {
+        scene1El.style.opacity = mountainOpacity.toFixed(4);
+        scene1El.style.pointerEvents = mountainOpacity > 0.2 ? 'auto' : 'none';
+        scene1El.style.visibility = mountainOpacity <= 0.005 ? 'hidden' : 'visible';
+      }
+
+      const mountainBgEl = mountainBgRef.current;
+      if (mountainBgEl) {
+        mountainBgEl.style.transform = `scale(${mountainScale.toFixed(4)}) translate3d(0, ${mountainY.toFixed(1)}px, 0)`;
+        mountainBgEl.style.filter = `contrast(1.06) saturate(${v.saturation.toFixed(2)}) brightness(${v.brightness.toFixed(2)})`;
+      }
+
+      const crestEl = crestRef.current;
+      if (crestEl) {
+        crestEl.style.opacity = crestOpacity.toFixed(4);
+        crestEl.style.transform = `translate3d(0, ${crestY.toFixed(1)}px, 0) scale(${crestScale.toFixed(4)})`;
+        crestEl.style.filter = crestBlur > 0.2 ? `blur(${crestBlur.toFixed(1)}px)` : '';
+      }
+
+      // Pause/resume Scene 1 mist & motes only when crossing visibility threshold
+      const nextScene1Visible = mountainOpacity > 0.01;
+      if (nextScene1Visible !== scene1VisibleRef.current) {
+        scene1VisibleRef.current = nextScene1Visible;
+        setScene1Visible(nextScene1Visible);
+      }
+
+      // Scene 2 DOM updates
+      const scene2El = scene2Ref.current;
+      if (scene2El) {
+        scene2El.style.opacity = videoFadeIn.toFixed(4);
+        scene2El.style.pointerEvents = videoFadeIn > 0.35 ? 'auto' : 'none';
+        scene2El.style.visibility = videoFadeIn <= 0.005 ? 'hidden' : 'visible';
+      }
+
+      const videoEl = videoRef.current;
+      if (videoEl) {
+        videoEl.style.transform = `scale(${videoScale.toFixed(4)})`;
+      }
+
+      // Start/pause hardware video decoder based on actual visibility!
+      const shouldPlayVideo = heroInViewRef.current && videoFadeIn > 0.005;
+      if (shouldPlayVideo !== wantsVideoPlayRef.current) {
+        syncVideoPlayback(shouldPlayVideo);
+      }
+
+      // Chapter overlays (non-overlapping crossfade)
+      const halfFade = Math.min(0.11, Math.max(0.02, v.textSmoothness));
+      for (let idx = 0; idx < CHAPTER_SLOTS.length; idx++) {
+        const chEl = chapterRefs.current[idx];
+        if (!chEl) continue;
+        const [slotStart, slotEnd] = CHAPTER_SLOTS[idx];
+
+        let opacity = 1;
+        if (idx > 0 && videoProgress < slotStart + halfFade) {
+          opacity = smoothstep(slotStart, slotStart + halfFade, videoProgress);
+        } else if (idx < CHAPTER_SLOTS.length - 1 && videoProgress > slotEnd - halfFade) {
+          opacity = 1 - smoothstep(slotEnd - halfFade, slotEnd, videoProgress);
+        }
+        if (videoProgress < slotStart - 0.01 || videoProgress > slotEnd + 0.01) {
+          opacity = 0;
+        }
+
+        const center = (slotStart + slotEnd) / 2;
+        const offset = (videoProgress - center) * -42 * v.textTiming;
+
+        chEl.style.opacity = opacity.toFixed(4);
+        chEl.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+        chEl.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
+        chEl.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
+      }
+
+      // Scroll cue & video controls
+      const cueEl = cueRef.current;
+      if (cueEl) {
+        cueEl.style.opacity = cueOpacity.toFixed(4);
+        cueEl.style.pointerEvents = cueOpacity > 0.2 ? 'auto' : 'none';
+      }
+
+      const controlsEl = controlsRef.current;
+      if (controlsEl) {
+        controlsEl.style.opacity = controlsOpacity.toFixed(4);
+        controlsEl.style.pointerEvents = controlsOpacity > 0.35 ? 'auto' : 'none';
+      }
+
+      // Discrete React states (only update when value actually changes!)
+      const nextChapter = videoProgress < 0.36 ? 0 : videoProgress < 0.7 ? 1 : 2;
+      if (nextChapter !== activeChapterRef.current) {
+        activeChapterRef.current = nextChapter;
+        setActiveChapter(nextChapter);
+      }
+
+      const nextShowPlayPill = controlsOpacity > 0.25;
+      if (nextShowPlayPill !== showPlayPillRef.current) {
+        showPlayPillRef.current = nextShowPlayPill;
+        setShowPlayPill(nextShowPlayPill);
+      }
+    },
+    [syncVideoPlayback],
+  );
+
+  const { containerRef, prefersReducedMotion } = useSectionScrollProgress({
+    onProgress: applyScrollStyles,
+  });
+
+  // Re-apply DOM styles immediately whenever TuningPanel sliders change
+  useEffect(() => {
+    if (!prefersReducedMotion) {
+      applyScrollStyles(latestProgressRef.current);
+    }
+  }, [values, prefersReducedMotion, applyScrollStyles]);
+
+  // Preload video lazily after initial hero paint settles so it doesn't compete with LCP
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShouldPreloadVideo(true), 800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Observe whether the Hero track is inside the viewport — pause mist/video once scrolled past!
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = Boolean(entries[0]?.isIntersecting);
+        heroInViewRef.current = visible;
+        setHeroInView(visible);
+        if (!visible) {
+          syncVideoPlayback(false);
+        } else {
+          const v = valuesRef.current;
+          const fadeEnd = Math.min(0.92, v.fadeStart + v.fadeWidth);
+          const videoFadeIn = smoothstep(v.fadeStart, fadeEnd, latestProgressRef.current);
+          syncVideoPlayback(videoFadeIn > 0.005);
+        }
+      },
+      { rootMargin: '80px 0px' },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [containerRef, syncVideoPlayback]);
+
+  // Unlock mobile autoplay on first gesture only if the video is currently active
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    const unlockPlayback = () => {
+      const video = videoRef.current;
+      if (!video || !wantsVideoPlayRef.current || userPausedRef.current) return;
       if (!video.paused) {
-        setIsPlaying(true);
-        cleanupUnlock();
+        cleanup();
         return;
       }
       video.muted = true;
       video.playsInline = true;
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true);
-            cleanupUnlock();
-          })
-          .catch(() => {
-            setIsPlaying(false);
-          });
-      }
+      video
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          cleanup();
+        })
+        .catch(() => {});
     };
 
-    function unlockPlayback() {
-      if (video && video.paused) {
-        attemptPlay();
-      } else {
-        cleanupUnlock();
-      }
-    }
+    const cleanup = () => {
+      window.removeEventListener('touchstart', unlockPlayback);
+      window.removeEventListener('pointerdown', unlockPlayback);
+    };
 
-    attemptPlay();
     window.addEventListener('touchstart', unlockPlayback, { passive: true });
     window.addEventListener('pointerdown', unlockPlayback, { passive: true });
-    window.addEventListener('scroll', unlockPlayback, { passive: true });
-
-    return () => {
-      cleanupUnlock();
-    };
+    return cleanup;
   }, [prefersReducedMotion]);
 
   const togglePlayback = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPausedRef.current = false;
       video
         .play()
         .then(() => setIsPlaying(true))
         .catch(() => {});
     } else {
+      userPausedRef.current = true;
       video.pause();
       setIsPlaying(false);
     }
@@ -277,13 +481,13 @@ export function HeroStoryStage() {
                 <img
                   src={ASSETS.brand.logo}
                   alt="Lakshi Kithul Products crest logo"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-full w-full rounded-full object-cover"
                 />
               </div>
             </div>
-            <h1
-              className="text-sunlit-gold font-display text-4xl font-semibold tracking-[0.17em] uppercase sm:text-6xl lg:text-[4.4rem]"
-            >
+            <h1 className="text-sunlit-gold font-display text-4xl font-semibold tracking-[0.17em] uppercase sm:text-6xl lg:text-[4.4rem]">
               Lakshi Kithul
             </h1>
             <div className="mt-3 flex items-center justify-center gap-3.5 sm:gap-5">
@@ -292,7 +496,11 @@ export function HeroStoryStage() {
                 className="h-px w-10 bg-gradient-to-l from-[#f0ca6d] to-transparent sm:w-20"
               />
               <span
-                style={{ forcedColorAdjust: 'none', color: '#f3d079', textShadow: '0 3px 18px rgba(8, 16, 12, 0.85)' }}
+                style={{
+                  forcedColorAdjust: 'none',
+                  color: '#f3d079',
+                  textShadow: '0 3px 18px rgba(8, 16, 12, 0.85)',
+                }}
                 className="font-display text-xl font-medium tracking-[0.36em] uppercase sm:text-2xl"
               >
                 Products
@@ -313,11 +521,10 @@ export function HeroStoryStage() {
             ref={videoRef}
             src={ASSETS.pour.video}
             poster={ASSETS.pour.image}
-            autoPlay
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             className="h-full w-full object-cover"
@@ -351,41 +558,18 @@ export function HeroStoryStage() {
     );
   }
 
-  // Unified scroll choreography timeline (0.00 -> 1.00)
-  // 0.00 - 0.24: Pure misty mountains + crest + brisk live mist
-  // 0.18 - 0.34: Crest gently rises & softens into the clouds
-  // 0.22 - 0.42: Full-screen pour video DIRECTLY crossfades in (zero black gap!)
-  // 0.40 - 1.00: 100% pure crystal-clear pour video + 3 smooth text chapters
-  const fadeStart = values.fadeStart;
   const fadeEnd = Math.min(0.92, values.fadeStart + values.fadeWidth);
-  const crestExitStart = Math.max(0.04, fadeStart - 0.06);
-  const crestExitEnd = Math.max(crestExitStart + 0.08, fadeStart + values.fadeWidth * 0.52);
-
-  const crestExit = smoothstep(crestExitStart, crestExitEnd, progress);
-  const crestOpacity = 1 - crestExit;
-  const crestY = crestExit * -48;
-  const crestScale = 1 + crestExit * 0.05;
-  const crestBlur = crestExit * 8;
-
-  const videoFadeIn = smoothstep(fadeStart, fadeEnd, progress);
-  const mountainOpacity = 1 - videoFadeIn;
-  const mountainScale = 1.04 + progress * 0.22;
-  const mountainY = progress * -32;
-
-  const videoScale = 1.01 + Math.max(0, progress - fadeStart) * 0.1;
-  const videoProgress = Math.max(
-    0,
-    Math.min(1, (progress - Math.max(0.32, fadeEnd - 0.02)) / Math.max(0.15, 1 - fadeEnd)),
-  );
-
-  const cueOpacity = Math.max(0, 1 - progress * 9);
-  const controlsOpacity = smoothstep(Math.max(0.28, fadeEnd - 0.06), Math.min(0.95, fadeEnd + 0.06), progress);
   const storyAnchorPct = Math.round(Math.min(60, Math.max(20, fadeEnd * 100)));
+  const isScene1Active = heroInView && scene1Visible;
 
   return (
     <div ref={containerRef} className="relative h-[270vh] w-full sm:h-[310vh] md:h-[335vh]">
       {/* Scroll anchor targets for header navigation & scroll cue */}
-      <div id="intro" className="pointer-events-none absolute top-0 left-0 h-px w-full" aria-hidden="true" />
+      <div
+        id="intro"
+        className="pointer-events-none absolute top-0 left-0 h-px w-full"
+        aria-hidden="true"
+      />
       <div
         id="story"
         className="pointer-events-none absolute left-0 h-px w-full"
@@ -396,19 +580,22 @@ export function HeroStoryStage() {
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-forest-950">
         {/* === SCENE 1: PURE MISTY KOTHMALE MOUNTAINS + BRISK LIVE MIST === */}
         <div
+          ref={scene1Ref}
           className="absolute inset-0 will-change-[opacity,transform]"
           style={{
-            opacity: mountainOpacity,
-            pointerEvents: mountainOpacity > 0.2 ? 'auto' : 'none',
+            opacity: 1,
+            pointerEvents: 'auto',
           }}
         >
-          {/* ONLY mist layer 1 (mountain ridges — village image moved to About!) */}
+          {/* Mountain ridges backdrop */}
           <div
+            ref={mountainBgRef}
             className="mist-mountain-breathe absolute inset-[-4%] bg-cover bg-center bg-no-repeat"
             style={{
               backgroundImage: `url("${ASSETS.mist.layer1}")`,
-              transform: `scale(${mountainScale}) translate3d(0, ${mountainY}px, 0)`,
+              transform: 'scale(1.04) translate3d(0, 0px, 0)',
               filter: `contrast(1.06) saturate(${values.saturation.toFixed(2)}) brightness(${values.brightness.toFixed(2)})`,
+              animationPlayState: isScene1Active ? 'running' : 'paused',
             }}
           />
 
@@ -422,19 +609,19 @@ export function HeroStoryStage() {
             }}
           />
 
-          {/* Brisk lively Option C volumetric mist */}
-          <VolumetricMist variant="hero" />
+          {/* Brisk lively Option C volumetric mist — pauses immediately when Scene 1 fades out */}
+          <VolumetricMist variant="hero" active={isScene1Active} />
 
-          {/* Subtle golden highland motes */}
-          <HighlandMotes paused={false} />
+          {/* Subtle golden highland motes — pauses immediately when Scene 1 fades out */}
+          <HighlandMotes paused={!isScene1Active} />
 
           {/* Royal Golden Sunlit Crest (ZERO glitch!) */}
           <div
+            ref={crestRef}
             className="relative z-20 flex h-full w-full flex-col items-center justify-center px-5 text-center will-change-transform"
             style={{
-              opacity: crestOpacity,
-              transform: `translate3d(0, ${crestY}px, 0) scale(${crestScale})`,
-              filter: crestBlur > 0.2 ? `blur(${crestBlur.toFixed(1)}px)` : undefined,
+              opacity: 1,
+              transform: 'translate3d(0, 0px, 0) scale(1)',
             }}
           >
             {/* Origin Eyebrow */}
@@ -465,12 +652,14 @@ export function HeroStoryStage() {
                 <img
                   src={ASSETS.brand.logo}
                   alt="Lakshi Kithul Products crest logo"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-full w-full rounded-full object-cover"
                 />
               </div>
             </div>
 
-            {/* Restored original shimmering champagne-gold heritage serif title */}
+            {/* Shimmering champagne-gold heritage serif title */}
             <h1 className="animate-crest-title lakshi-hero-gold font-display text-2xl font-semibold tracking-[0.13em] uppercase min-[380px]:text-3xl sm:text-5xl sm:tracking-[0.17em] md:text-6xl lg:text-[4.4rem]">
               Lakshi Kithul
             </h1>
@@ -505,27 +694,28 @@ export function HeroStoryStage() {
 
         {/* === SCENE 2: FULL-SCREEN POURING VIDEO (DIRECT CROSSFADE, ZERO MIST, ZERO BLACK GAP!) === */}
         <div
+          ref={scene2Ref}
           className="absolute inset-0 will-change-opacity"
           style={{
-            opacity: videoFadeIn,
-            pointerEvents: videoFadeIn > 0.35 ? 'auto' : 'none',
+            opacity: 0,
+            pointerEvents: 'none',
+            visibility: 'hidden',
           }}
         >
           <video
             ref={videoRef}
             src={ASSETS.pour.video}
             poster={ASSETS.pour.image}
-            autoPlay
             muted
             loop
             playsInline
-            preload="auto"
+            preload={shouldPreloadVideo ? 'auto' : 'metadata'}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             aria-label="Full-screen video of golden Lakshi Kithul Treacle pouring into fresh buffalo curd"
             className="h-full w-full object-cover will-change-transform"
             style={{
-              transform: `scale(${videoScale})`,
+              transform: 'scale(1.01)',
               filter: 'brightness(0.84) contrast(1.06) saturate(1.1)',
             }}
           />
@@ -542,51 +732,50 @@ export function HeroStoryStage() {
 
           {/* Centered Editorial Story Chapters — non-overlapping, crisp sequential crossfade */}
           <div className="absolute inset-0 z-20 flex items-center justify-center px-5 sm:px-6">
-            {CHAPTERS.map((chapter, idx) => {
-              const style = computeChapterStyle(
-                videoProgress,
-                idx,
-                values.textSmoothness,
-                values.textTiming,
-              );
-              return (
-                <div
-                  key={chapter.heading}
-                  style={style}
-                  className="absolute flex max-w-3xl flex-col items-center px-2 text-center will-change-[transform,opacity]"
-                >
-                  <span className="inline-flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.26em] text-[#f3d488] uppercase drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] sm:gap-3 sm:text-xs sm:tracking-[0.32em]">
-                    <span className="h-px w-6 bg-[#f3d488]/80 sm:w-7" aria-hidden="true" />
-                    <span>{chapter.eyebrow}</span>
-                    <span className="h-px w-6 bg-[#f3d488]/80 sm:w-7" aria-hidden="true" />
-                  </span>
+            {CHAPTERS.map((chapter, idx) => (
+              <div
+                key={chapter.heading}
+                ref={(el) => {
+                  chapterRefs.current[idx] = el;
+                }}
+                style={{
+                  opacity: idx === 0 ? 1 : 0,
+                  visibility: idx === 0 ? 'visible' : 'hidden',
+                  pointerEvents: idx === 0 ? 'auto' : 'none',
+                }}
+                className="absolute flex max-w-3xl flex-col items-center px-2 text-center will-change-[transform,opacity]"
+              >
+                <span className="inline-flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.26em] text-[#f3d488] uppercase drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] sm:gap-3 sm:text-xs sm:tracking-[0.32em]">
+                  <span className="h-px w-6 bg-[#f3d488]/80 sm:w-7" aria-hidden="true" />
+                  <span>{chapter.eyebrow}</span>
+                  <span className="h-px w-6 bg-[#f3d488]/80 sm:w-7" aria-hidden="true" />
+                </span>
 
-                  <h2 className="mt-3 font-display text-3xl font-semibold leading-[1.12] tracking-wide text-parchment-50 drop-shadow-[0_8px_36px_rgba(0,0,0,0.88)] sm:mt-4 sm:text-5xl md:text-6xl">
-                    {chapter.heading}
-                  </h2>
+                <h2 className="mt-3 font-display text-3xl font-semibold leading-[1.12] tracking-wide text-parchment-50 drop-shadow-[0_8px_36px_rgba(0,0,0,0.88)] sm:mt-4 sm:text-5xl md:text-6xl">
+                  {chapter.heading}
+                </h2>
 
-                  <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-parchment-50/95 drop-shadow-[0_3px_18px_rgba(0,0,0,0.92)] sm:mt-5 sm:text-lg">
-                    {chapter.body}
-                  </p>
+                <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-parchment-50/95 drop-shadow-[0_3px_18px_rgba(0,0,0,0.92)] sm:mt-5 sm:text-lg">
+                  {chapter.body}
+                </p>
 
-                  {chapter.cta && (
-                    <a
-                      href={chapter.cta.href}
-                      style={{ forcedColorAdjust: 'none' }}
-                      className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-forest-950/65 px-6 py-2.5 text-sm font-semibold text-[#f5d57d] no-underline shadow-2xl shadow-black/50 backdrop-blur-md transition-all hover:border-[#f0ca6d] hover:bg-gradient-to-r hover:from-[#e5b955] hover:to-[#f5d57d] hover:!text-[#1e120a] sm:mt-8 sm:px-7 sm:py-3"
-                    >
-                      <span>{chapter.cta.label}</span>
-                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
+                {chapter.cta && (
+                  <a
+                    href={chapter.cta.href}
+                    style={{ forcedColorAdjust: 'none' }}
+                    className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#f0ca6d]/75 bg-forest-950/65 px-6 py-2.5 text-sm font-semibold text-[#f5d57d] no-underline shadow-2xl shadow-black/50 backdrop-blur-md transition-all hover:border-[#f0ca6d] hover:bg-gradient-to-r hover:from-[#e5b955] hover:to-[#f5d57d] hover:!text-[#1e120a] sm:mt-8 sm:px-7 sm:py-3"
+                  >
+                    <span>{chapter.cta.label}</span>
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Subtle centered Play pill when mobile power-saving mode blocks autoplay */}
-        {controlsOpacity > 0.25 && !isPlaying && (
+        {showPlayPill && !isPlaying && (
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(8.25rem+env(safe-area-inset-bottom,0px))] z-30 flex justify-center md:bottom-24">
             <button
               type="button"
@@ -602,27 +791,22 @@ export function HeroStoryStage() {
 
         {/* Minimal chapter progress & play/pause control (fades in smoothly with the video) */}
         <div
+          ref={controlsRef}
           className="absolute inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center justify-between gap-4 transition-opacity duration-200 sm:inset-x-8 md:bottom-7"
           style={{
-            opacity: controlsOpacity,
-            pointerEvents: controlsOpacity > 0.35 ? 'auto' : 'none',
+            opacity: 0,
+            pointerEvents: 'none',
           }}
         >
           <div className="flex items-center gap-2">
-            {CHAPTERS.map((chapter, idx) => {
-              const active =
-                (idx === 0 && videoProgress < 0.36) ||
-                (idx === 1 && videoProgress >= 0.36 && videoProgress < 0.7) ||
-                (idx === 2 && videoProgress >= 0.7);
-              return (
-                <span
-                  key={chapter.eyebrow}
-                  className={`h-1 rounded-full transition-all duration-300 ${
-                    active ? 'w-8 bg-gold-400' : 'w-2.5 bg-parchment-50/35'
-                  }`}
-                />
-              );
-            })}
+            {CHAPTERS.map((chapter, idx) => (
+              <span
+                key={chapter.eyebrow}
+                className={`h-1 rounded-full transition-all duration-300 ${
+                  idx === activeChapter ? 'w-8 bg-gold-400' : 'w-2.5 bg-parchment-50/35'
+                }`}
+              />
+            ))}
           </div>
 
           <button
@@ -641,10 +825,11 @@ export function HeroStoryStage() {
 
         {/* Scroll Cue on Scene 1 */}
         <a
+          ref={cueRef}
           href="#story"
           aria-label="Scroll down to Kithul pouring video"
           className="lakshi-scroll-cue absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-1.5 text-[10px] font-medium tracking-[0.28em] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] transition-opacity duration-300 md:bottom-8"
-          style={{ opacity: cueOpacity, pointerEvents: cueOpacity > 0.2 ? 'auto' : 'none' }}
+          style={{ opacity: 1, pointerEvents: 'auto' }}
         >
           <span>Scroll</span>
           <ChevronDown className="animate-scroll-cue h-4 w-4 text-[#f3d488]" aria-hidden="true" />
@@ -652,4 +837,4 @@ export function HeroStoryStage() {
       </div>
     </div>
   );
-}
+});

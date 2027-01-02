@@ -27,37 +27,49 @@ const OBSERVED_SECTIONS: { id: string; nav: NavSectionId }[] = [
   { id: 'contact', nav: 'contact' },
 ];
 
+/** Isolates Lenis + TuningContext subscription so slider changes don't re-render the full shell */
+function LenisController() {
+  const { values } = useTuning();
+  useLenisSmoothScroll(values.scrollLerp);
+  return null;
+}
+
 function StorefrontContent() {
   const [activeSection, setActiveSection] = useState<NavSectionId>('intro');
-  const { values } = useTuning();
-
-  useLenisSmoothScroll(values.scrollLerp);
 
   useEffect(() => {
     let rafId = 0;
+    let cachedNodes: { el: HTMLElement | null; nav: NavSectionId; id: string }[] =
+      OBSERVED_SECTIONS.map(({ id, nav }) => ({
+        id,
+        nav,
+        el: document.getElementById(id),
+      }));
 
     const updateActiveNav = () => {
       rafId = 0;
       const atBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
       if (atBottom) {
-        setActiveSection('contact');
+        setActiveSection((prev) => (prev === 'contact' ? prev : 'contact'));
         return;
       }
 
       const probeY = window.innerHeight * 0.36;
       let current: NavSectionId = 'intro';
 
-      for (const { id, nav } of OBSERVED_SECTIONS) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= probeY) {
-          current = nav;
+      for (let i = 0; i < cachedNodes.length; i++) {
+        const entry = cachedNodes[i];
+        if (!entry.el || !entry.el.isConnected) {
+          entry.el = document.getElementById(entry.id);
+        }
+        if (!entry.el) continue;
+        if (entry.el.getBoundingClientRect().top <= probeY) {
+          current = entry.nav;
         }
       }
 
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
     };
 
     const onScroll = () => {
@@ -72,11 +84,13 @@ function StorefrontContent() {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      cachedNodes = [];
     };
   }, []);
 
   return (
     <div className="relative min-h-svh text-parchment-100">
+      <LenisController />
       <MistBackground />
       <Header activeSection={activeSection} />
 

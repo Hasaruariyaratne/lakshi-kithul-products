@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { Download, ExternalLink, MapPin, MessageCircle, QrCode } from 'lucide-react';
 import { ASSETS } from '../config/assets';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/site';
@@ -22,7 +23,7 @@ function FacebookIcon({ className = 'h-4 w-4' }: { className?: string }) {
  * - Hover / focus / click highlights WhatsApp controls in WhatsApp GREEN (`#25D366`)
  *   and Facebook controls in Facebook BLUE (`#1877F2`).
  */
-export function ContactSection() {
+export const ContactSection = memo(function ContactSection() {
   const { settings } = useStoreData();
   const helloUrl = buildWhatsAppUrl(
     `Hello ${SITE_CONFIG.brandName}! I would like to know more about your Kithul products.`,
@@ -49,6 +50,8 @@ export function ContactSection() {
               <img
                 src={ASSETS.brand.logo}
                 alt="Lakshi Kithul Products logo"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full rounded-full object-cover"
               />
             </div>
@@ -110,6 +113,8 @@ export function ContactSection() {
                 <img
                   src={SITE_CONFIG.whatsappQrPath}
                   alt={`Scan to message ${SITE_CONFIG.brandName} on WhatsApp (${settings.whatsappDisplay})`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-40 w-40 object-contain sm:h-48 sm:w-48"
                 />
               </div>
@@ -143,6 +148,8 @@ export function ContactSection() {
                   <img
                     src={SITE_CONFIG.facebookQrPath}
                     alt={`Scan to follow ${settings.facebookPageName} on Facebook`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-40 w-40 object-contain sm:h-48 sm:w-48"
                   />
                 </div>
@@ -172,4 +179,4 @@ export function ContactSection() {
       </div>
     </section>
   );
-}
+});

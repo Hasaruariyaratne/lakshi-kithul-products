@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Activity, HeartPulse, ShieldCheck, Zap } from 'lucide-react';
 import { SectionHeading } from './ui/SectionHeading';
 
@@ -32,7 +32,7 @@ const BENEFITS = [
  * Hover, focus, OR tap/click any card to highlight it, its icon badge,
  * and its title in radiant Lakshi Gold (`#f0ca6d`).
  */
-export function BenefitsSection() {
+export const BenefitsSection = memo(function BenefitsSection() {
   const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
 
   return (
@@ -122,4 +122,4 @@ export function BenefitsSection() {
       </div>
     </section>
   );
-}
+});

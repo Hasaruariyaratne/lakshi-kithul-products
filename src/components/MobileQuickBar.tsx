@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { memo } from 'react';
 import { Compass, Leaf, ShoppingBag, Sparkles, TreePalm } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import type { NavSectionId } from './Header';
@@ -15,7 +16,7 @@ const QUICK_LINKS: { id: NavSectionId; label: string; icon: typeof Compass }[] =
   { id: 'benefits', label: 'Benefits', icon: Leaf },
 ];
 
-export function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
+export const MobileQuickBar = memo(function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
   const { totalItems, openCart, badgePulseKey } = useCart();
 
   return (
@@ -66,4 +67,4 @@ export function MobileQuickBar({ activeSection }: MobileQuickBarProps) {
       </div>
     </nav>
   );
-}
+});

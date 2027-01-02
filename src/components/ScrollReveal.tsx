@@ -1,11 +1,6 @@
 ﻿'use client';
 
-import { useRef, type ReactNode } from 'react';
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -14,37 +9,42 @@ interface ScrollRevealProps {
 }
 
 /**
- * GSAP ScrollTrigger entrance reveal for lower storefront sections.
+ * Compositor-only IntersectionObserver entrance reveal for lower storefront sections.
+ * Matches the original 0.85s ease-out upward glide with zero GSAP runtime overhead.
  */
 export function ScrollReveal({ children, className = '', delayMs = 0 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
 
-  useGSAP(
-    () => {
-      if (!ref.current) return;
-      gsap.fromTo(
-        ref.current,
-        { autoAlpha: 0, y: 28 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.85,
-          delay: delayMs / 1000,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: {
-            trigger: ref.current,
-            start: 'top 88%',
-            once: true,
-          },
-        },
-      );
-    },
-    { scope: ref, dependencies: [delayMs] },
-  );
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
 
   return (
-    <div ref={ref} className={className}>
+    <div
+      ref={ref}
+      style={delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`scroll-reveal ${visible ? 'is-visible' : ''} ${className}`}
+    >
       {children}
     </div>
   );

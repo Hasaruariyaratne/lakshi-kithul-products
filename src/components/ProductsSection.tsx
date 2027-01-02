@@ -1,21 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Eye, ShoppingBag } from 'lucide-react';
 import { formatLkr } from '../config/site';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { PRODUCT_CATEGORIES } from '../data/products';
 import type { Product, ProductCategory } from '../types';
-import { ProductQuickView } from './ProductQuickView';
 import { ProductVisual } from './ProductVisual';
 import { ProductCardSkeleton } from './ui/ProductCardSkeleton';
 import { QuantityStepper } from './ui/QuantityStepper';
 import { SectionHeading } from './ui/SectionHeading';
 
+const ProductQuickView = dynamic(
+  () => import('./ProductQuickView').then((mod) => mod.ProductQuickView),
+  { ssr: false },
+);
+
 type FilterId = 'all' | ProductCategory;
 
-export function ProductsSection() {
+export const ProductsSection = memo(function ProductsSection() {
   const [selectedCategory, setSelectedCategory] = useState<FilterId>('all');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const { addItem, updateQuantity, getItemQuantity, openCart } = useCart();
@@ -200,4 +205,4 @@ export function ProductsSection() {
       )}
     </section>
   );
-}
+});

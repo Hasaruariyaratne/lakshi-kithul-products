@@ -436,16 +436,23 @@ a.lakshi-scroll-cue:hover {
   animation: badge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Smooth scroll-reveal utility */
+/* Smooth scroll-reveal utility (power3.out equivalent, compositor-only) */
 .scroll-reveal {
   opacity: 0;
-  transform: translate3d(0, 32px, 0);
-  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translate3d(0, 28px, 0);
+  transition: opacity 0.85s cubic-bezier(0.215, 0.61, 0.355, 1), transform 0.85s cubic-bezier(0.215, 0.61, 0.355, 1);
+  will-change: opacity, transform;
 }
 
 .scroll-reveal.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* Prevent Lenis wheel hijacking inside scrollable drawers/modals */
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 /* Preserve full scroll-driven & mist animations across desktop & mobile (including iOS) */
